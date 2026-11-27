@@ -1,0 +1,20 @@
+{
+  "name": "Inflamundo - Gestión",
+  "short_name": "Inflamundo",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#030b13",
+  "theme_color": "#165d19",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3602/3602145.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3602/3602145.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

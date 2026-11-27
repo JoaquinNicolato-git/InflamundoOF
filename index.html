@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Inflamundo - Panel de Control</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- PÁGINA 1: INICIO -->
+    <main id="pag-inicio" class="pagina active">
+      <section class="card">
+        <h2>Por Limpiar</h2>
+        <div id="lista-limpieza" class="grid"></div>
+      </section>
+
+      <section class="card">
+        <h2>Sin Abrir (+15 Días)</h2>
+        <div id="lista-inactivos" class="grid"></div>
+      </section>
+
+      <!-- Contenedor dinámico de Puffs y Gazebos en uso -->
+      <div id="resumen-puffs-gazebos" style="margin-bottom: 20px;"></div>
+
+      <section class="card">
+        <h2>Tareas Pendientes</h2>
+        <form id="form_tarea">
+          <input type="text" id="input_tarea" placeholder="Nueva tarea">
+          <button type="submit">Agregar</button>
+        </form>
+        <div id="lista_tareas" style="margin-top: 10px;"></div>
+      </section>
+    </main>
+
+    <!-- PÁGINA 2: INVENTARIO GENERAL -->
+    <main id="pag-inventario" class="pagina">
+      
+      <!-- INFLABLES -->
+      <section class="card">
+        <h2>Nuevo Inflable</h2>
+        <form id="form-inflable">
+          <input type="text" id="nombre" placeholder="Nombre del inflable" required>
+          <button class="BOTON" type="submit">Agregar al Inventario</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Inventario de Inflables</h2>
+        <div id="lista-inventario" class="grid"></div>
+      </section>
+      
+      <!-- SECCIÓN PUFFS Y GAZEBOS -->
+      <div class="card-seccion" style="background: white; padding: 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px;">
+        <h2 style="font-size: 18px; margin-bottom: 12px; color: #1f2937;">🎪 Puffs y Gazebos</h2>
+        
+        <form id="form-puff-gazebo" style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
+          <input type="text" id="nombre-puff-gazebo" placeholder="Ej: Puffs Blancos, Gazebo 3x3..." required style="flex: 2; min-width: 160px; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px;">
+          <input type="number" id="cantidad-puff-gazebo" placeholder="Cant. Total" min="1" required style="flex: 1; min-width: 90px; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px;">
+          <button type="submit" style="background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">Agregar</button>
+        </form>
+
+        <div id="lista-puffs-gazebos"></div>
+      </div>
+
+      <!-- TURBINAS -->
+      <section class="card">
+        <h2>Agregar Turbina</h2>
+        <form id="form-turbina" style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <input type="text" id="nombre-turbina" placeholder="Ej: Turbina 1.5 HP #1" required style="flex: 2; min-width: 140px;">
+          <input type="number" id="cantidad-turbina" placeholder="Cant. Total" min="1" required style="flex: 1; min-width: 90px;">
+          <button class="BOTON" type="submit">Agregar</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Control de Turbinas</h2>
+        <div id="lista-turbinas"></div>
+      </section>
+
+      <!-- CABLES Y PROLONGACIONES -->
+      <section class="card">
+        <h2>Agregar Cable / Prolongación</h2>
+        <form id="form-cable" style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <input type="text" id="nombre-cable" placeholder="Ej: Cable 25m Reforzado" required style="flex: 2; min-width: 140px;">
+          <input type="number" id="cantidad-cable" placeholder="Cant. Total" min="1" required style="flex: 1; min-width: 90px;">
+          <button class="BOTON" type="submit">Agregar</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Control de Cables</h2>
+        <div id="lista-cables"></div>
+      </section>
+
+    </main> <!-- CIERRE QUE FALTABA -->
+
+    <!-- PÁGINA 3: CAMIONETAS -->
+    <main id="pag-vehiculos" class="pagina">
+      <section class="card">
+        <h2>Agregar Camioneta</h2>
+        <form id="form-vehiculo">
+          <input type="text" id="nombre-vehiculo" placeholder="Modelo / Patente" required>
+          <button type="submit">Agregar Camioneta</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Control de Camionetas y Revisiones</h2>
+        <div id="lista-vehiculos"></div>
+      </section>
+    </main>
+
+    <!-- PÁGINA 4: PERSONAL -->
+    <main id="pag-personal" class="pagina">
+      <section class="card">
+        <h2>Agregar Nuevo Personal</h2>
+        <form id="form-personal">
+          <input type="text" id="nombre-personal" placeholder="Nombre del empleado" required>
+          <button type="submit">Agregar Personal</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Control de Asistencia y Tiempos</h2>
+        <div id="lista-personal"></div>
+      </section>
+    </main>
+
+  </div>
+
+  <!-- BARRA DE NAVEGACIÓN INFERIOR -->
+  <nav class="navbar-bottom">
+    <button onclick="navegarA('inicio')" class="btn-nav-item active" id="btn-inicio">
+      <span class="nav-icon">🏠</span>
+      <span>Inicio</span>
+    </button>
+    <button onclick="navegarA('inventario')" class="btn-nav-item" id="btn-inventario">
+      <span class="nav-icon">📦</span>
+      <span>Inventario</span>
+    </button>
+    <button onclick="navegarA('vehiculos')" class="btn-nav-item" id="btn-vehiculos">
+      <span class="nav-icon">🚚</span>
+      <span>Camionetas</span>
+    </button>
+    <button onclick="navegarA('personal')" class="btn-nav-item" id="btn-personal">
+      <span class="nav-icon">👷</span>
+      <span>Empleado</span>
+    </button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
