@@ -1,10 +1,11 @@
-const CACHE_NAME = 'inflamundo-v2';
+const CACHE_NAME = 'inflamundo-v3';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
-  './manifest.json'
+  './manifest.json',
+  './INFLAMUNDO.png'
 ];
 
 self.addEventListener('install', e => {
