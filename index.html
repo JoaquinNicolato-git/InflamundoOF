@@ -40,6 +40,10 @@
         <span class="drawer-icon">📦</span>
         <span>Inventario</span>
       </button>
+      <button type="button" data-page="administracion" class="drawer-link" id="nav-administracion">
+        <span class="drawer-icon">🛠️</span>
+        <span>Administración</span>
+      </button>
       <button type="button" data-page="vehiculos" class="drawer-link" id="nav-vehiculos">
         <span class="drawer-icon">🚚</span>
         <span>Camionetas</span>
@@ -112,18 +116,43 @@
           <button type="submit" class="btn-primary">Agregar tarea</button>
         </form>
 
+        <div class="tareas-separador">
+          <span class="tareas-subtitulo">Tareas cargadas</span>
+        </div>
+
         <div id="lista_tareas" class="stack"></div>
       </section>
     </main>
 
     <!-- PÁGINA 2: INVENTARIO GENERAL -->
     <main id="pag-inventario" class="pagina">
+      <section class="card">
+        <h2>Inventario de Inflables</h2>
+        <div id="lista-inventario" class="stack"></div>
+      </section>
 
-      <!-- ESPACIO DEDICADO PARA CARGAR EQUIPAMIENTO -->
+      <section class="card">
+        <h2>Puffs y Gazebos</h2>
+        <div id="lista-puffs-gazebos" class="stack"></div>
+      </section>
+
+      <section class="card">
+        <h2>Control de Turbinas</h2>
+        <div id="lista-turbinas" class="stack"></div>
+      </section>
+
+      <section class="card">
+        <h2>Control de Cables</h2>
+        <div id="lista-cables" class="stack"></div>
+      </section>
+    </main>
+
+    <!-- PÁGINA 3: ADMINISTRACIÓN (CARGA DE DATOS) -->
+    <main id="pag-administracion" class="pagina">
       <section class="card carga-card">
         <div class="card-head">
           <h2>Cargar Equipamiento</h2>
-          <span class="subtle-tag">Alta rápida</span>
+          <span class="subtle-tag">Administración</span>
         </div>
 
         <div class="carga-tabs" role="tablist" aria-label="Tipo de equipamiento">
@@ -196,34 +225,9 @@
           <button class="btn-primary" type="submit">Guardar puff / gazebo</button>
         </form>
       </section>
-
-      <!-- LISTADO DE INFLABLES -->
-      <section class="card">
-        <h2>Inventario de Inflables</h2>
-        <div id="lista-inventario" class="stack"></div>
-      </section>
-
-      <!-- LISTADO DE PUFFS Y GAZEBOS -->
-      <section class="card">
-        <h2>Puffs y Gazebos</h2>
-        <div id="lista-puffs-gazebos" class="stack"></div>
-      </section>
-
-      <!-- LISTADO DE TURBINAS -->
-      <section class="card">
-        <h2>Control de Turbinas</h2>
-        <div id="lista-turbinas" class="stack"></div>
-      </section>
-
-      <!-- LISTADO DE CABLES -->
-      <section class="card">
-        <h2>Control de Cables</h2>
-        <div id="lista-cables" class="stack"></div>
-      </section>
-
     </main>
 
-    <!-- PÁGINA 3: CAMIONETAS -->
+    <!-- PÁGINA 4: CAMIONETAS -->
     <main id="pag-vehiculos" class="pagina">
       <section class="card">
         <h2>Agregar Camioneta</h2>
@@ -239,7 +243,7 @@
       </section>
     </main>
 
-    <!-- PÁGINA 4: PERSONAL -->
+    <!-- PÁGINA 5: PERSONAL -->
     <main id="pag-personal" class="pagina">
       <section class="card">
         <h2>Agregar Nuevo Personal</h2>

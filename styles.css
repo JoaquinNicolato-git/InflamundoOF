@@ -30,7 +30,7 @@ body {
   background-color: var(--bg-page);
   color: var(--text-main);
   padding-top: 68px;
-  padding-bottom: 36px;
+  padding-bottom: 40px;
 }
 
 .container {
@@ -288,7 +288,7 @@ body {
   padding: 6px 0;
 }
 
-/* --- PESTAÑAS DE CARGA EN INVENTARIO --- */
+/* --- PESTAÑAS DE CARGA EN ADMINISTRACIÓN --- */
 .carga-tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -572,6 +572,25 @@ button {
 }
 
 /* --- TAREAS --- */
+.tareas-separador {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+  margin-bottom: 12px;
+}
+
+.tareas-subtitulo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+#lista_tareas {
+  gap: 12px;
+}
+
 .tarea-card {
   display: flex;
   align-items: flex-start;
