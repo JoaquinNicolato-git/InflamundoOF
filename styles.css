@@ -65,11 +65,12 @@ body {
   letter-spacing: -0.2px;
 }
 
-.brand-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  background: var(--accent);
+.brand-logo-img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  border-radius: 5px;
+  display: block;
 }
 
 .btn-menu-toggle {
