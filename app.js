@@ -805,6 +805,38 @@ function renderAgenda() {
   });
 }
 
+function cargarAgendaJSONP(url, timeoutMs = 12000) {
+  return new Promise((resolve, reject) => {
+    const callbackName = `cbInflamundo_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+    const script = document.createElement('script');
+
+    const limpiar = () => {
+      clearTimeout(timer);
+      delete window[callbackName];
+      script.remove();
+    };
+
+    const timer = setTimeout(() => {
+      limpiar();
+      reject(new Error('Tiempo de espera agotado al consultar Google Calendar'));
+    }, timeoutMs);
+
+    window[callbackName] = (data) => {
+      limpiar();
+      resolve(data);
+    };
+
+    script.onerror = () => {
+      limpiar();
+      reject(new Error('Error al cargar el script de Google Apps Script'));
+    };
+
+    const sep = url.includes('?') ? '&' : '?';
+    script.src = `${url}${sep}callback=${encodeURIComponent(callbackName)}`;
+    document.body.appendChild(script);
+  });
+}
+
 async function sincronizarAgenda(silencioso = false) {
   const btn = document.getElementById('btn-sync-agenda');
   const estado = document.getElementById('agenda-estado');
@@ -816,10 +848,9 @@ async function sincronizarAgenda(silencioso = false) {
     }
     if (estado && !silencioso) estado.textContent = 'Sincronizando con Google Calendar...';
 
-    const res = await fetch(CALENDAR_API_URL);
-    const data = await res.json();
+    const data = await cargarAgendaJSONP(CALENDAR_API_URL);
 
-    if (data.ok && Array.isArray(data.eventos)) {
+    if (data && data.ok && Array.isArray(data.eventos)) {
       agendaEventos = data.eventos;
       agendaUltimaSync = new Date().toLocaleString('es-AR', {
         day: '2-digit',
@@ -832,10 +863,14 @@ async function sincronizarAgenda(silencioso = false) {
       localStorage.setItem('inflamundo_agenda_sync', agendaUltimaSync);
       if (!silencioso) reproducirSonidoClick('normal');
       renderAgenda();
+    } else {
+      throw new Error('Respuesta inválida de Google Apps Script');
     }
   } catch (err) {
     console.error('Error al sincronizar agenda:', err);
-    if (estado && !silencioso) estado.textContent = 'No se pudo actualizar (mostrando copia guardada).';
+    if (estado && !silencioso) {
+      estado.textContent = 'No se pudo actualizar (mostrando copia guardada).';
+    }
   } finally {
     if (btn) {
       btn.disabled = false;
