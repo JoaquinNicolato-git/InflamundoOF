@@ -718,6 +718,135 @@ function renderPersonal() {
   });
 }
 
+// --- AGENDA GOOGLE CALENDAR ---
+const CALENDAR_API_URL = 'https://script.google.com/macros/s/AKfycbyg6GA5_S_g4488hdQxrN-jj30_g4VlWtqRemMnB6qsyJlRmdxs_SGOHXZbzH10iq53/exec';
+
+let agendaEventos = cargarStorage('inflamundo_agenda', []);
+let agendaUltimaSync = localStorage.getItem('inflamundo_agenda_sync') || '';
+
+function formatearDiaGrupo(isoString) {
+  const fecha = new Date(isoString);
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+
+  const manana = new Date(hoy);
+  manana.setDate(hoy.getDate() + 1);
+
+  const fechaCmp = new Date(fecha);
+  fechaCmp.setHours(0, 0, 0, 0);
+
+  if (fechaCmp.getTime() === hoy.getTime()) return 'Hoy';
+  if (fechaCmp.getTime() === manana.getTime()) return 'Mañana';
+
+  return fecha.toLocaleDateString('es-AR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long'
+  });
+}
+
+function formatearHora(isoString, todoElDia) {
+  if (todoElDia) return 'Todo el día';
+  return new Date(isoString).toLocaleTimeString('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function renderAgenda() {
+  const cont = document.getElementById('lista-agenda');
+  const estado = document.getElementById('agenda-estado');
+  if (!cont) return;
+
+  if (estado) {
+    estado.textContent = agendaUltimaSync
+      ? `Última sincronización: ${agendaUltimaSync}`
+      : 'Tocá "Actualizar" para traer los pedidos.';
+  }
+
+  cont.innerHTML = '';
+
+  if (agendaEventos.length === 0) {
+    cont.innerHTML = '<p class="empty-msg">No hay pedidos programados para los próximos 30 días.</p>';
+    return;
+  }
+
+  const grupos = {};
+  agendaEventos.forEach(ev => {
+    const label = formatearDiaGrupo(ev.inicio);
+    if (!grupos[label]) grupos[label] = [];
+    grupos[label].push(ev);
+  });
+
+  Object.entries(grupos).forEach(([dia, eventos]) => {
+    const tituloGrupo = document.createElement('div');
+    tituloGrupo.className = 'agenda-grupo-titulo';
+    tituloGrupo.textContent = dia;
+    cont.appendChild(tituloGrupo);
+
+    eventos.forEach(ev => {
+      const horaInicio = formatearHora(ev.inicio, ev.todoElDia);
+      const horaFin = ev.todoElDia ? '' : ` - ${formatearHora(ev.fin, false)}`;
+      const mapsUrl = ev.ubicacion
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.ubicacion)}`
+        : '';
+
+      const el = document.createElement('div');
+      el.className = 'item-card agenda-card';
+      el.innerHTML = `
+        <div class="agenda-hora">${escaparHTML(horaInicio + horaFin)}</div>
+        <strong>${escaparHTML(ev.titulo)}</strong>
+        ${ev.ubicacion ? `<div class="item-meta">📍 ${escaparHTML(ev.ubicacion)}</div>` : ''}
+        ${ev.descripcion ? `<div class="agenda-desc">${escaparHTML(ev.descripcion)}</div>` : ''}
+        ${mapsUrl ? `<a class="agenda-link-maps" href="${mapsUrl}" target="_blank" rel="noopener">Abrir en Google Maps ↗</a>` : ''}
+      `;
+      cont.appendChild(el);
+    });
+  });
+}
+
+async function sincronizarAgenda(silencioso = false) {
+  const btn = document.getElementById('btn-sync-agenda');
+  const estado = document.getElementById('agenda-estado');
+
+  try {
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Cargando...';
+    }
+    if (estado && !silencioso) estado.textContent = 'Sincronizando con Google Calendar...';
+
+    const res = await fetch(CALENDAR_API_URL);
+    const data = await res.json();
+
+    if (data.ok && Array.isArray(data.eventos)) {
+      agendaEventos = data.eventos;
+      agendaUltimaSync = new Date().toLocaleString('es-AR', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      localStorage.setItem('inflamundo_agenda', JSON.stringify(agendaEventos));
+      localStorage.setItem('inflamundo_agenda_sync', agendaUltimaSync);
+      if (!silencioso) reproducirSonidoClick('normal');
+      renderAgenda();
+    }
+  } catch (err) {
+    console.error('Error al sincronizar agenda:', err);
+    if (estado && !silencioso) estado.textContent = 'No se pudo actualizar (mostrando copia guardada).';
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Actualizar';
+    }
+  }
+}
+
+document.getElementById('btn-sync-agenda')?.addEventListener('click', () => sincronizarAgenda(false));
+document.getElementById('nav-agenda')?.addEventListener('click', () => sincronizarAgenda(true));
+
 function marcarIngreso(id) {
   reproducirSonidoClick('normal');
   const p = personal.find(item => item.id === id);
@@ -895,3 +1024,4 @@ renderResumenInicio();
 renderTareas();
 renderVehiculos();
 renderPersonal();
+renderAgenda();
