@@ -718,31 +718,21 @@ function renderPersonal() {
   });
 }
 
-// --- AGENDA GOOGLE CALENDAR ---
+// --- AGENDA GOOGLE CALENDAR (VISTA MENSUAL) ---
 const CALENDAR_API_URL = 'https://script.google.com/macros/s/AKfycbyg6GA5_S_g4488hdQxrN-jj30_g4VlWtqRemMnB6qsyJlRmdxs_SGOHXZbzH10iq53/exec';
 
 let agendaEventos = cargarStorage('inflamundo_agenda', []);
 let agendaUltimaSync = localStorage.getItem('inflamundo_agenda_sync') || '';
 
-function formatearDiaGrupo(isoString) {
-  const fecha = new Date(isoString);
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
+let calFechaVista = new Date();
+calFechaVista.setDate(1);
+let calFechaSeleccionada = hoyISO();
 
-  const manana = new Date(hoy);
-  manana.setDate(hoy.getDate() + 1);
-
-  const fechaCmp = new Date(fecha);
-  fechaCmp.setHours(0, 0, 0, 0);
-
-  if (fechaCmp.getTime() === hoy.getTime()) return 'Hoy';
-  if (fechaCmp.getTime() === manana.getTime()) return 'Mañana';
-
-  return fecha.toLocaleDateString('es-AR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long'
-  });
+function fechaAISO(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 function formatearHora(isoString, todoElDia) {
@@ -753,10 +743,63 @@ function formatearHora(isoString, todoElDia) {
   });
 }
 
+function abrirModalEvento(ev) {
+  const backdrop = document.getElementById('evento-modal-backdrop');
+  const titulo = document.getElementById('ev-modal-titulo');
+  const body = document.getElementById('ev-modal-body');
+  if (!backdrop || !titulo || !body) return;
+
+  const fechaTexto = new Date(ev.inicio).toLocaleDateString('es-AR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+  const horario = ev.todoElDia
+    ? 'Todo el día'
+    : `${formatearHora(ev.inicio, false)} a ${formatearHora(ev.fin, false)}`;
+
+  const mapsUrl = ev.ubicacion
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.ubicacion)}`
+    : '';
+
+  titulo.textContent = ev.titulo || 'Pedido sin título';
+  body.innerHTML = `
+    <div class="ev-row">
+      <div class="ev-label">Fecha y horario</div>
+      <div class="ev-value">${escaparHTML(fechaTexto)}\n${escaparHTML(horario)}</div>
+    </div>
+    ${ev.ubicacion ? `
+      <div class="ev-row">
+        <div class="ev-label">Ubicación</div>
+        <div class="ev-value">${escaparHTML(ev.ubicacion)}</div>
+        <a class="agenda-link-maps" href="${mapsUrl}" target="_blank" rel="noopener">Abrir en Google Maps ↗</a>
+      </div>
+    ` : ''}
+    <div class="ev-row">
+      <div class="ev-label">Información / Planilla</div>
+      <div class="ev-value">${ev.descripcion ? escaparHTML(ev.descripcion) : 'Sin detalles adicionales.'}</div>
+    </div>
+  `;
+
+  backdrop.classList.add('open');
+}
+
+function cerrarModalEvento() {
+  document.getElementById('evento-modal-backdrop')?.classList.remove('open');
+}
+
+document.getElementById('btn-cerrar-ev-modal')?.addEventListener('click', cerrarModalEvento);
+document.getElementById('evento-modal-backdrop')?.addEventListener('click', (e) => {
+  if (e.target.id === 'evento-modal-backdrop') cerrarModalEvento();
+});
+
 function renderAgenda() {
-  const cont = document.getElementById('lista-agenda');
+  const grid = document.getElementById('cal-grid');
+  const mesTitulo = document.getElementById('cal-mes-titulo');
   const estado = document.getElementById('agenda-estado');
-  if (!cont) return;
+  const datePicker = document.getElementById('cal-date-picker');
+  if (!grid || !mesTitulo) return;
 
   if (estado) {
     estado.textContent = agendaUltimaSync
@@ -764,46 +807,99 @@ function renderAgenda() {
       : 'Tocá "Actualizar" para traer los pedidos.';
   }
 
-  cont.innerHTML = '';
+  const anio = calFechaVista.getFullYear();
+  const mes = calFechaVista.getMonth();
 
-  if (agendaEventos.length === 0) {
-    cont.innerHTML = '<p class="empty-msg">No hay pedidos programados para los próximos 30 días.</p>';
-    return;
+  mesTitulo.textContent = calFechaVista.toLocaleDateString('es-AR', {
+    month: 'long',
+    year: 'numeric'
+  });
+
+  if (datePicker) {
+    datePicker.value = calFechaSeleccionada;
   }
 
-  const grupos = {};
+  const eventosPorDia = {};
   agendaEventos.forEach(ev => {
-    const label = formatearDiaGrupo(ev.inicio);
-    if (!grupos[label]) grupos[label] = [];
-    grupos[label].push(ev);
+    const clave = fechaAISO(new Date(ev.inicio));
+    if (!eventosPorDia[clave]) eventosPorDia[clave] = [];
+    eventosPorDia[clave].push(ev);
   });
 
-  Object.entries(grupos).forEach(([dia, eventos]) => {
-    const tituloGrupo = document.createElement('div');
-    tituloGrupo.className = 'agenda-grupo-titulo';
-    tituloGrupo.textContent = dia;
-    cont.appendChild(tituloGrupo);
+  const primerDiaMes = new Date(anio, mes, 1);
+  const offsetInicio = (primerDiaMes.getDay() + 6) % 7;
+  const diasEnMes = new Date(anio, mes + 1, 0).getDate();
+  const totalCeldas = Math.ceil((offsetInicio + diasEnMes) / 7) * 7;
+  const hoyKey = hoyISO();
 
-    eventos.forEach(ev => {
-      const horaInicio = formatearHora(ev.inicio, ev.todoElDia);
-      const horaFin = ev.todoElDia ? '' : ` - ${formatearHora(ev.fin, false)}`;
-      const mapsUrl = ev.ubicacion
-        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.ubicacion)}`
-        : '';
+  grid.innerHTML = '';
 
-      const el = document.createElement('div');
-      el.className = 'item-card agenda-card';
-      el.innerHTML = `
-        <div class="agenda-hora">${escaparHTML(horaInicio + horaFin)}</div>
-        <strong>${escaparHTML(ev.titulo)}</strong>
-        ${ev.ubicacion ? `<div class="item-meta">📍 ${escaparHTML(ev.ubicacion)}</div>` : ''}
-        ${ev.descripcion ? `<div class="agenda-desc">${escaparHTML(ev.descripcion)}</div>` : ''}
-        ${mapsUrl ? `<a class="agenda-link-maps" href="${mapsUrl}" target="_blank" rel="noopener">Abrir en Google Maps ↗</a>` : ''}
-      `;
-      cont.appendChild(el);
+  for (let i = 0; i < totalCeldas; i++) {
+    const fechaCelda = new Date(anio, mes, 1 - offsetInicio + i);
+    const key = fechaAISO(fechaCelda);
+    const esOtroMes = fechaCelda.getMonth() !== mes;
+
+    const celda = document.createElement('div');
+    celda.className = 'cal-cell';
+    if (esOtroMes) celda.classList.add('otro-mes');
+    if (key === hoyKey) celda.classList.add('es-hoy');
+    if (key === calFechaSeleccionada) celda.classList.add('seleccionada');
+
+    const num = document.createElement('div');
+    num.className = 'cal-day-num';
+    num.textContent = String(fechaCelda.getDate());
+    celda.appendChild(num);
+
+    const eventosDia = eventosPorDia[key] || [];
+    eventosDia.forEach(ev => {
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = 'cal-event-pill';
+      const prefijoHora = ev.todoElDia ? '' : `${formatearHora(ev.inicio, false)} `;
+      pill.textContent = `${prefijoHora}${ev.titulo || 'Pedido'}`;
+      pill.title = ev.titulo || 'Pedido';
+      pill.addEventListener('click', (e) => {
+        e.stopPropagation();
+        calFechaSeleccionada = key;
+        abrirModalEvento(ev);
+        renderAgenda();
+      });
+      celda.appendChild(pill);
     });
-  });
+
+    celda.addEventListener('click', () => {
+      calFechaSeleccionada = key;
+      renderAgenda();
+    });
+
+    grid.appendChild(celda);
+  }
 }
+
+document.getElementById('cal-prev')?.addEventListener('click', () => {
+  calFechaVista.setMonth(calFechaVista.getMonth() - 1);
+  renderAgenda();
+});
+
+document.getElementById('cal-next')?.addEventListener('click', () => {
+  calFechaVista.setMonth(calFechaVista.getMonth() + 1);
+  renderAgenda();
+});
+
+document.getElementById('cal-hoy')?.addEventListener('click', () => {
+  const hoy = new Date();
+  calFechaVista = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  calFechaSeleccionada = hoyISO();
+  renderAgenda();
+});
+
+document.getElementById('cal-date-picker')?.addEventListener('change', (e) => {
+  const f = parseFechaLocal(e.target.value);
+  if (!f) return;
+  calFechaVista = new Date(f.getFullYear(), f.getMonth(), 1);
+  calFechaSeleccionada = e.target.value;
+  renderAgenda();
+});
 
 function cargarAgendaJSONP(url, timeoutMs = 12000) {
   return new Promise((resolve, reject) => {

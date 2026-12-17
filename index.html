@@ -133,17 +133,46 @@
       </section>
     </main>
 
-    <!-- PÁGINA: AGENDA DE PEDIDOS -->
+    <!-- PÁGINA: AGENDA DE PEDIDOS (VISTA CALENDARIO) -->
     <main id="pag-agenda" class="pagina">
       <section class="card">
         <div class="card-head">
-          <h2>Agenda de Pedidos</h2>
+          <h2>Agenda</h2>
           <button type="button" class="btn-secondary btn-sm" id="btn-sync-agenda">Actualizar</button>
         </div>
+
         <p class="helper-text" id="agenda-estado" style="margin-bottom:12px;">
           Última sincronización: nunca
         </p>
-        <div id="lista-agenda" class="stack"></div>
+
+        <!-- CONTROLES DE NAVEGACIÓN -->
+        <div class="cal-toolbar">
+          <div class="cal-nav-group">
+            <button type="button" class="btn-secondary btn-sm" id="cal-prev" aria-label="Mes anterior">‹</button>
+            <button type="button" class="btn-secondary btn-sm" id="cal-hoy">Hoy</button>
+            <button type="button" class="btn-secondary btn-sm" id="cal-next" aria-label="Mes siguiente">›</button>
+          </div>
+          <div class="cal-mes-titulo" id="cal-mes-titulo">Diciembre 2026</div>
+        </div>
+
+        <div class="cal-ir-fecha">
+          <label for="cal-date-picker">Ir a fecha:</label>
+          <input type="date" id="cal-date-picker">
+        </div>
+
+        <!-- ENCABEZADOS DE DÍAS -->
+        <div class="cal-weekdays">
+          <div>Lun</div>
+          <div>Mar</div>
+          <div>Mié</div>
+          <div>Jue</div>
+          <div>Vie</div>
+          <div>Sáb</div>
+          <div>Dom</div>
+        </div>
+
+        <!-- GRILLA DEL MES -->
+        <div class="cal-grid" id="cal-grid"></div>
       </section>
     </main>
 
@@ -282,6 +311,17 @@
       </section>
     </main>
 
+  </div>
+
+  <!-- MODAL DE PLANILLA / DETALLE DE EVENTO -->
+  <div class="evento-modal-backdrop" id="evento-modal-backdrop">
+    <div class="evento-modal" role="dialog" aria-modal="true" aria-labelledby="ev-modal-titulo">
+      <div class="evento-modal-head">
+        <h3 id="ev-modal-titulo">Pedido</h3>
+        <button type="button" class="btn-close-drawer" id="btn-cerrar-ev-modal" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="evento-modal-body" id="ev-modal-body"></div>
+    </div>
   </div>
 
   <script src="app.js"></script>
