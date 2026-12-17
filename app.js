@@ -119,6 +119,7 @@ function abrirMenu() {
 }
 
 function cerrarMenu() {
+  document.activeElement?.blur();
   drawer?.classList.remove('open');
   backdrop?.classList.remove('open');
   drawer?.setAttribute('aria-hidden', 'true');
@@ -719,7 +720,7 @@ function renderPersonal() {
 }
 
 // --- AGENDA GOOGLE CALENDAR (VISTA MENSUAL) ---
-const CALENDAR_API_URL = 'https://script.google.com/macros/s/AKfycbyg6GA5_S_g4488hdQxrN-jj30_g4VlWtqRemMnB6qsyJlRmdxs_SGOHXZbzH10iq53/exec';
+const CALENDAR_API_URL = 'https://script.google.com/macros/s/AKfycbwmTktdYZG-pDUBmzPrBu0IHvBqTZBJMMAn5LzmBbmrGHHjO8MIHOg6lf6CvdKAFuXS/exec';
 
 let agendaEventos = cargarStorage('inflamundo_agenda', []);
 let agendaUltimaSync = localStorage.getItem('inflamundo_agenda_sync') || '';
