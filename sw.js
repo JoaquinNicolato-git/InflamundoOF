@@ -1,4 +1,4 @@
-const CACHE_NAME = 'inflamundo-v3';
+const CACHE_NAME = 'inflamundo-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,11 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) {
+    return;
+  }
+
   e.respondWith(
     caches.match(e.request).then(res => res || fetch(e.request))
   );
