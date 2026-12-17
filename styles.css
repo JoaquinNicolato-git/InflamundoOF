@@ -839,106 +839,104 @@ button {
   background: #cde3fa;
 }
 
-/* --- VISTA TIPO AGENDA APILADA --- */
+/* --- VISTA TIPO AGENDA APILADA ESTILO GOOGLE CALENDAR --- */
 .cal-agenda-lista {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  border-top: 1px solid var(--border-color);
 }
 
-.agenda-dia-grupo {
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: var(--bg-subtle);
-  overflow: hidden;
-}
-
-.agenda-dia-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--bg-hover);
+.agenda-dia-fila {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 10px;
+  padding: 10px 2px;
   border-bottom: 1px solid var(--border-color);
-  font-size: 12px;
+  align-items: start;
+}
+
+.agenda-dia-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1px;
+  padding-top: 1px;
+}
+
+.agenda-dia-sem {
+  font-size: 10px;
   font-weight: 600;
-  color: var(--text-main);
-  text-transform: capitalize;
-}
-
-.agenda-dia-header.es-hoy {
-  background: #eaf3fc;
-  color: var(--accent);
-}
-
-.agenda-dia-badge {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(35, 131, 226, 0.14);
-  color: var(--accent);
-}
-
-.agenda-dia-count {
-  font-size: 11px;
-  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
   color: var(--text-muted);
+  line-height: 1.1;
+}
+
+.agenda-dia-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-main);
+  line-height: 1;
+}
+
+.agenda-dia-fila.es-hoy .agenda-dia-sem,
+.agenda-dia-fila.es-hoy .agenda-dia-num {
+  color: #4285f4;
+  font-weight: 700;
 }
 
 .agenda-dia-items {
   display: flex;
   flex-direction: column;
-  padding: 8px;
-  gap: 6px;
+  gap: 5px;
+  min-width: 0;
 }
 
 .agenda-evento-card {
   width: 100%;
   text-align: left;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-sm);
-  padding: 9px 11px;
+  background: #4285f4;
+  color: #ffffff;
+  border: none;
+  border-radius: 5px;
+  padding: 7px 10px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  transition: background-color 0.12s ease, border-color 0.12s ease;
+  gap: 2px;
+  transition: filter 0.12s ease, transform 0.08s ease;
 }
 
 .agenda-evento-card:hover {
-  background: var(--bg-subtle);
+  filter: brightness(0.96);
 }
 
-.agenda-evento-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+.agenda-evento-card:active {
+  filter: brightness(0.92);
 }
 
 .agenda-evento-titulo {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--text-main);
+  color: #ffffff;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .agenda-evento-hora {
   font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.agenda-evento-meta {
-  font-size: 12px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.2;
 }
 
 /* --- MODAL DE DETALLE / PLANILLA DEL EVENTO --- */

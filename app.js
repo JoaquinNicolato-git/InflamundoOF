@@ -847,20 +847,19 @@ function renderAgendaListaApilada(anio, mes, hoyKey) {
   grupos.forEach((evs, key) => {
     const fechaObj = parseFechaLocal(key);
     const esHoy = key === hoyKey;
-    const etiquetaFecha = fechaObj
-      ? fechaObj.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'short' })
-      : key;
+    const diaNum = fechaObj ? String(fechaObj.getDate()) : key.slice(-2);
+    const diaSem = fechaObj
+      ? fechaObj.toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', '')
+      : '';
 
-    const grupoEl = document.createElement('div');
-    grupoEl.className = 'agenda-dia-grupo';
+    const filaEl = document.createElement('div');
+    filaEl.className = `agenda-dia-fila ${esHoy ? 'es-hoy' : ''}`;
 
-    const headerEl = document.createElement('div');
-    headerEl.className = `agenda-dia-header ${esHoy ? 'es-hoy' : ''}`;
-    headerEl.innerHTML = `
-      <span>${escaparHTML(etiquetaFecha)}</span>
-      ${esHoy
-        ? '<span class="agenda-dia-badge">Hoy</span>'
-        : `<span class="agenda-dia-count">${evs.length} ${evs.length === 1 ? 'pedido' : 'pedidos'}</span>`}
+    const colFecha = document.createElement('div');
+    colFecha.className = 'agenda-dia-col';
+    colFecha.innerHTML = `
+      <span class="agenda-dia-sem">${escaparHTML(diaSem)}</span>
+      <span class="agenda-dia-num">${escaparHTML(diaNum)}</span>
     `;
 
     const itemsEl = document.createElement('div');
@@ -871,16 +870,13 @@ function renderAgendaListaApilada(anio, mes, hoyKey) {
       btnEv.type = 'button';
       btnEv.className = 'agenda-evento-card';
 
-      const horarioTexto = ev.todoElDia
+      const rangoHorario = ev.todoElDia
         ? 'Todo el día'
-        : `${formatearHora(ev.inicio, false)} - ${formatearHora(ev.fin, false)}`;
+        : `${formatearHora(ev.inicio, false)}–${formatearHora(ev.fin, false)}`;
 
       btnEv.innerHTML = `
-        <div class="agenda-evento-top">
-          <span class="agenda-evento-titulo">${escaparHTML(ev.titulo || 'Pedido sin título')}</span>
-          <span class="agenda-evento-hora">${escaparHTML(horarioTexto)}</span>
-        </div>
-        ${ev.ubicacion ? `<div class="agenda-evento-meta">📍 ${escaparHTML(ev.ubicacion)}</div>` : ''}
+        <span class="agenda-evento-titulo">${escaparHTML(ev.titulo || 'Pedido sin título')}</span>
+        <span class="agenda-evento-hora">${escaparHTML(rangoHorario)}</span>
       `;
 
       btnEv.addEventListener('click', () => {
@@ -891,9 +887,9 @@ function renderAgendaListaApilada(anio, mes, hoyKey) {
       itemsEl.appendChild(btnEv);
     });
 
-    grupoEl.appendChild(headerEl);
-    grupoEl.appendChild(itemsEl);
-    listaCont.appendChild(grupoEl);
+    filaEl.appendChild(colFecha);
+    filaEl.appendChild(itemsEl);
+    listaCont.appendChild(filaEl);
   });
 }
 
@@ -1267,3 +1263,44 @@ renderTareas();
 renderVehiculos();
 renderPersonal();
 renderAgenda();
+```[cite: 15, 22]
+
+### `sw.js`
+
+```javascript
+const CACHE_NAME = 'inflamundo-v9';
+const ASSETS = [
+  './',
+  './index.html',
+  './styles.css',
+  './app.js',
+  './manifest.json',
+  './INFLAMUNDO.png'
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) {
+    return;
+  }
+
+  e.respondWith(
+    caches.match(e.request).then(res => res || fetch(e.request))
+  );
+});
