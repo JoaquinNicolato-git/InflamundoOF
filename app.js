@@ -733,7 +733,7 @@ function renderPersonal() {
   });
 }
 
-// --- AGENDA GOOGLE CALENDAR (VISTA MES Y AGENDA APILADA) ---
+// --- AGENDA GOOGLE CALENDAR (VISTA MES EXCLUSIVA Y AGENDA APILADA EXCLUSIVA) ---
 const CALENDAR_API_URL = 'https://script.google.com/macros/s/AKfycbwmTktdYZG-pDUBmzPrBu0IHvBqTZBJMMAn5LzmBbmrGHHjO8MIHOg6lf6CvdKAFuXS/exec';
 
 let agendaEventos = cargarStorage('inflamundo_agenda', []);
@@ -753,9 +753,18 @@ function actualizarEstadoVistaAgenda() {
   document.getElementById('vista-mes')?.classList.toggle('active', !esAgenda);
   document.getElementById('vista-agenda')?.classList.toggle('active', esAgenda);
 
-  if (weekdays) weekdays.hidden = esAgenda;
-  if (grid) grid.hidden = esAgenda;
-  if (listaAgenda) listaAgenda.hidden = !esAgenda;
+  if (weekdays) {
+    weekdays.hidden = esAgenda;
+    weekdays.style.display = esAgenda ? 'none' : 'grid';
+  }
+  if (grid) {
+    grid.hidden = esAgenda;
+    grid.style.display = esAgenda ? 'none' : 'grid';
+  }
+  if (listaAgenda) {
+    listaAgenda.hidden = !esAgenda;
+    listaAgenda.style.display = esAgenda ? 'flex' : 'none';
+  }
 }
 
 document.querySelectorAll('.cal-vista-btn[data-vista]').forEach(btn => {
@@ -937,9 +946,13 @@ function renderAgenda() {
   const hoyKey = hoyISO();
 
   if (calTipoVista === 'agenda') {
+    grid.innerHTML = '';
     renderAgendaListaApilada(anio, mes, hoyKey);
     return;
   }
+
+  const listaCont = document.getElementById('cal-agenda-lista');
+  if (listaCont) listaCont.innerHTML = '';
 
   const eventosPorDia = {};
   agendaEventos.forEach(ev => {
