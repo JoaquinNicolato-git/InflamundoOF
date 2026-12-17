@@ -41,6 +41,10 @@
         <span class="drawer-icon">🏠</span>
         <span>Inicio</span>
       </button>
+      <button type="button" data-page="agenda" class="drawer-link" id="nav-agenda">
+        <span class="drawer-icon">📅</span>
+        <span>Agenda</span>
+      </button>
       <button type="button" data-page="inventario" class="drawer-link" id="nav-inventario">
         <span class="drawer-icon">📦</span>
         <span>Inventario</span>
@@ -126,6 +130,20 @@
         </div>
 
         <div id="lista_tareas" class="stack"></div>
+      </section>
+    </main>
+
+    <!-- PÁGINA: AGENDA DE PEDIDOS -->
+    <main id="pag-agenda" class="pagina">
+      <section class="card">
+        <div class="card-head">
+          <h2>Agenda de Pedidos</h2>
+          <button type="button" class="btn-secondary btn-sm" id="btn-sync-agenda">Actualizar</button>
+        </div>
+        <p class="helper-text" id="agenda-estado" style="margin-bottom:12px;">
+          Última sincronización: nunca
+        </p>
+        <div id="lista-agenda" class="stack"></div>
       </section>
     </main>
 
