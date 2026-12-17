@@ -133,7 +133,7 @@
       </section>
     </main>
 
-    <!-- PÁGINA: AGENDA DE PEDIDOS (VISTA CALENDARIO) -->
+    <!-- PÁGINA: AGENDA DE PEDIDOS (VISTA CALENDARIO / AGENDA) -->
     <main id="pag-agenda" class="pagina">
       <section class="card">
         <div class="card-head">
@@ -155,13 +155,20 @@
           <div class="cal-mes-titulo" id="cal-mes-titulo">Diciembre 2026</div>
         </div>
 
-        <div class="cal-ir-fecha">
-          <label for="cal-date-picker">Ir a fecha:</label>
-          <input type="date" id="cal-date-picker">
+        <!-- SELECTOR DE VISTA E IR A FECHA -->
+        <div class="cal-vista-row">
+          <div class="cal-vista-switch" role="group" aria-label="Tipo de vista de agenda">
+            <button type="button" class="cal-vista-btn active" id="vista-mes" data-vista="mes">Mes</button>
+            <button type="button" class="cal-vista-btn" id="vista-agenda" data-vista="agenda">Agenda</button>
+          </div>
+          <div class="cal-ir-fecha">
+            <label for="cal-date-picker">Ir a fecha:</label>
+            <input type="date" id="cal-date-picker">
+          </div>
         </div>
 
-        <!-- ENCABEZADOS DE DÍAS -->
-        <div class="cal-weekdays">
+        <!-- ENCABEZADOS DE DÍAS (SOLO VISTA MES) -->
+        <div class="cal-weekdays" id="cal-weekdays">
           <div>Lun</div>
           <div>Mar</div>
           <div>Mié</div>
@@ -173,6 +180,9 @@
 
         <!-- GRILLA DEL MES -->
         <div class="cal-grid" id="cal-grid"></div>
+
+        <!-- VISTA TIPO AGENDA APILADA -->
+        <div class="cal-agenda-lista" id="cal-agenda-lista" hidden></div>
       </section>
     </main>
 

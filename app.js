@@ -719,15 +719,39 @@ function renderPersonal() {
   });
 }
 
-// --- AGENDA GOOGLE CALENDAR (VISTA MENSUAL) ---
+// --- AGENDA GOOGLE CALENDAR (VISTA MES Y AGENDA APILADA) ---
 const CALENDAR_API_URL = 'https://script.google.com/macros/s/AKfycbwmTktdYZG-pDUBmzPrBu0IHvBqTZBJMMAn5LzmBbmrGHHjO8MIHOg6lf6CvdKAFuXS/exec';
 
 let agendaEventos = cargarStorage('inflamundo_agenda', []);
 let agendaUltimaSync = localStorage.getItem('inflamundo_agenda_sync') || '';
+let calTipoVista = localStorage.getItem('inflamundo_agenda_vista') === 'agenda' ? 'agenda' : 'mes';
 
 let calFechaVista = new Date();
 calFechaVista.setDate(1);
 let calFechaSeleccionada = hoyISO();
+
+function actualizarEstadoVistaAgenda() {
+  const esAgenda = calTipoVista === 'agenda';
+  const weekdays = document.getElementById('cal-weekdays');
+  const grid = document.getElementById('cal-grid');
+  const listaAgenda = document.getElementById('cal-agenda-lista');
+
+  document.getElementById('vista-mes')?.classList.toggle('active', !esAgenda);
+  document.getElementById('vista-agenda')?.classList.toggle('active', esAgenda);
+
+  if (weekdays) weekdays.hidden = esAgenda;
+  if (grid) grid.hidden = esAgenda;
+  if (listaAgenda) listaAgenda.hidden = !esAgenda;
+}
+
+document.querySelectorAll('.cal-vista-btn[data-vista]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    calTipoVista = btn.dataset.vista === 'agenda' ? 'agenda' : 'mes';
+    localStorage.setItem('inflamundo_agenda_vista', calTipoVista);
+    reproducirSonidoClick('normal');
+    renderAgenda();
+  });
+});
 
 function fechaAISO(dateObj) {
   const y = dateObj.getFullYear();
@@ -795,7 +819,87 @@ document.getElementById('evento-modal-backdrop')?.addEventListener('click', (e) 
   if (e.target.id === 'evento-modal-backdrop') cerrarModalEvento();
 });
 
+function renderAgendaListaApilada(anio, mes, hoyKey) {
+  const listaCont = document.getElementById('cal-agenda-lista');
+  if (!listaCont) return;
+
+  const eventosMes = [...agendaEventos]
+    .filter(ev => {
+      const f = new Date(ev.inicio);
+      return f.getFullYear() === anio && f.getMonth() === mes;
+    })
+    .sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
+
+  listaCont.innerHTML = '';
+
+  if (eventosMes.length === 0) {
+    listaCont.innerHTML = '<p class="empty-msg">No hay pedidos registrados en este mes.</p>';
+    return;
+  }
+
+  const grupos = new Map();
+  eventosMes.forEach(ev => {
+    const key = fechaAISO(new Date(ev.inicio));
+    if (!grupos.has(key)) grupos.set(key, []);
+    grupos.get(key).push(ev);
+  });
+
+  grupos.forEach((evs, key) => {
+    const fechaObj = parseFechaLocal(key);
+    const esHoy = key === hoyKey;
+    const etiquetaFecha = fechaObj
+      ? fechaObj.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'short' })
+      : key;
+
+    const grupoEl = document.createElement('div');
+    grupoEl.className = 'agenda-dia-grupo';
+
+    const headerEl = document.createElement('div');
+    headerEl.className = `agenda-dia-header ${esHoy ? 'es-hoy' : ''}`;
+    headerEl.innerHTML = `
+      <span>${escaparHTML(etiquetaFecha)}</span>
+      ${esHoy
+        ? '<span class="agenda-dia-badge">Hoy</span>'
+        : `<span class="agenda-dia-count">${evs.length} ${evs.length === 1 ? 'pedido' : 'pedidos'}</span>`}
+    `;
+
+    const itemsEl = document.createElement('div');
+    itemsEl.className = 'agenda-dia-items';
+
+    evs.forEach(ev => {
+      const btnEv = document.createElement('button');
+      btnEv.type = 'button';
+      btnEv.className = 'agenda-evento-card';
+
+      const horarioTexto = ev.todoElDia
+        ? 'Todo el día'
+        : `${formatearHora(ev.inicio, false)} - ${formatearHora(ev.fin, false)}`;
+
+      btnEv.innerHTML = `
+        <div class="agenda-evento-top">
+          <span class="agenda-evento-titulo">${escaparHTML(ev.titulo || 'Pedido sin título')}</span>
+          <span class="agenda-evento-hora">${escaparHTML(horarioTexto)}</span>
+        </div>
+        ${ev.ubicacion ? `<div class="agenda-evento-meta">📍 ${escaparHTML(ev.ubicacion)}</div>` : ''}
+      `;
+
+      btnEv.addEventListener('click', () => {
+        calFechaSeleccionada = key;
+        abrirModalEvento(ev);
+      });
+
+      itemsEl.appendChild(btnEv);
+    });
+
+    grupoEl.appendChild(headerEl);
+    grupoEl.appendChild(itemsEl);
+    listaCont.appendChild(grupoEl);
+  });
+}
+
 function renderAgenda() {
+  actualizarEstadoVistaAgenda();
+
   const grid = document.getElementById('cal-grid');
   const mesTitulo = document.getElementById('cal-mes-titulo');
   const estado = document.getElementById('agenda-estado');
@@ -820,6 +924,13 @@ function renderAgenda() {
     datePicker.value = calFechaSeleccionada;
   }
 
+  const hoyKey = hoyISO();
+
+  if (calTipoVista === 'agenda') {
+    renderAgendaListaApilada(anio, mes, hoyKey);
+    return;
+  }
+
   const eventosPorDia = {};
   agendaEventos.forEach(ev => {
     const clave = fechaAISO(new Date(ev.inicio));
@@ -831,7 +942,6 @@ function renderAgenda() {
   const offsetInicio = (primerDiaMes.getDay() + 6) % 7;
   const diasEnMes = new Date(anio, mes + 1, 0).getDate();
   const totalCeldas = Math.ceil((offsetInicio + diasEnMes) / 7) * 7;
-  const hoyKey = hoyISO();
 
   grid.innerHTML = '';
 
