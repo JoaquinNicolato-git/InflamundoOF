@@ -43,7 +43,7 @@ let cables = cargarStorage('inflamundo_cables');
 let puffsGazebos = cargarStorage('inflamundo_puffs_gazebos');
 let pagos = cargarStorage('inflamundo_pagos');
 let gastos = cargarStorage('inflamundo_gastos');
-let filtroHoras = 'todos'; // 'todos' | 24 | 48 | 72 | 168
+let filtroPeriodo = 'todos'; // 'todos' | 'hoy' | 'manana' | 'semana'
 let chartModo = 'mes'; // 'mes' | 'semana'
 let chartOffset = 0; // 0 = actual, -1 = anterior, etc.
 let eventoPagoActual = null;
@@ -1285,22 +1285,20 @@ document.getElementById('btn-borrar-pago')?.addEventListener('click', () => {
   guardarPagos();
 });
 
-document.querySelectorAll('.periodo-btn[data-horas]').forEach(btn => {
+document.querySelectorAll('.periodo-btn[data-filtro]').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.periodo-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    const val = btn.dataset.horas;
-    filtroHoras = val === 'todos' ? 'todos' : (Number(val) || 168);
+    filtroPeriodo = btn.dataset.filtro || 'todos';
 
     const labels = {
       todos: 'Todos los eventos',
-      24: 'Últimas 24 hs',
-      48: 'Últimas 48 hs',
-      72: 'Últimas 72 hs',
-      168: 'Última semana'
+      hoy: 'Hoy',
+      manana: 'Mañana',
+      semana: 'Esta semana'
     };
     const tag = document.getElementById('pagos-rango-label');
-    if (tag) tag.textContent = labels[filtroHoras] || 'Todos los eventos';
+    if (tag) tag.textContent = labels[filtroPeriodo] || 'Todos los eventos';
 
     reproducirSonidoClick('normal');
     renderPagosYGastos();
@@ -1328,17 +1326,30 @@ document.getElementById('form-gasto')?.addEventListener('submit', (e) => {
   guardarGastos();
 });
 
+function coincideConFiltroPeriodo(fechaInput) {
+  if (filtroPeriodo === 'todos') return true;
+  if (!fechaInput) return false;
+
+  const f = new Date(fechaInput);
+  if (isNaN(f.getTime())) return false;
+
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+
+  const fDia = new Date(f.getFullYear(), f.getMonth(), f.getDate());
+  const diffDias = Math.round((fDia - hoy) / (1000 * 60 * 60 * 24));
+
+  if (filtroPeriodo === 'hoy') return diffDias === 0;
+  if (filtroPeriodo === 'manana') return diffDias === 1;
+  if (filtroPeriodo === 'semana') return diffDias >= 0 && diffDias <= 6;
+  return true;
+}
+
 function renderPagosYGastos() {
   const contAgenda = document.getElementById('lista-pagos-agenda');
   const contGastos = document.getElementById('lista-gastos');
   const estadoPagos = document.getElementById('pagos-agenda-estado');
   if (!contAgenda || !contGastos) return;
-
-  const ahora = Date.now();
-  const verTodos = filtroHoras === 'todos';
-  const limiteMs = verTodos ? 0 : filtroHoras * 60 * 60 * 1000;
-  const desdeMs = ahora - limiteMs;
-  const hastaMs = ahora + limiteMs;
 
   if (estadoPagos) {
     estadoPagos.textContent = agendaEventos.length > 0
@@ -1347,12 +1358,7 @@ function renderPagosYGastos() {
   }
 
   const eventosEnRango = agendaEventos
-    .filter(ev => {
-      if (!ev.inicio) return false;
-      const t = new Date(ev.inicio).getTime();
-      if (isNaN(t)) return false;
-      return verTodos ? true : (t >= desdeMs && t <= hastaMs);
-    })
+    .filter(ev => coincideConFiltroPeriodo(ev.inicio))
     .sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
 
   contAgenda.innerHTML = '';
@@ -1435,8 +1441,7 @@ function renderPagosYGastos() {
   let saldoPendiente = 0;
 
   pagos.forEach(p => {
-    const fechaRef = new Date(p.eventoFecha || p.fechaRegistro).getTime();
-    if (verTodos || (!isNaN(fechaRef) && fechaRef >= desdeMs && fechaRef <= hastaMs)) {
+    if (coincideConFiltroPeriodo(p.eventoFecha || p.fechaRegistro)) {
       ingTotal += p.abonado;
       if (p.medio === 'Efectivo') ingEfectivo += p.abonado;
       else ingTransf += p.abonado;
@@ -1445,10 +1450,7 @@ function renderPagosYGastos() {
   });
 
   // Gastos en el período
-  const gastosFiltrados = gastos.filter(g => {
-    if (verTodos) return true;
-    return (ahora - new Date(g.fecha).getTime()) <= limiteMs;
-  });
+  const gastosFiltrados = gastos.filter(g => coincideConFiltroPeriodo(g.fecha));
 
   let totalGastos = 0;
   contGastos.innerHTML = '';

@@ -194,17 +194,16 @@
     <main id="pag-pagos" class="pagina">
       <section class="card">
         <div class="card-head">
-          <h2>Contador</h2>
+          <h2>Gestor</h2>
           <span class="subtle-tag" id="pagos-rango-label">Todos los eventos</span>
         </div>
 
         <!-- SELECTOR DE PERÍODO -->
-        <div class="filtro-periodo filtro-periodo-5" role="group" aria-label="Filtrar período">
-          <button type="button" class="periodo-btn active" data-horas="todos">Todos</button>
-          <button type="button" class="periodo-btn" data-horas="24">24 hs</button>
-          <button type="button" class="periodo-btn" data-horas="48">48 hs</button>
-          <button type="button" class="periodo-btn" data-horas="72">72 hs</button>
-          <button type="button" class="periodo-btn" data-horas="168">Semana</button>
+        <div class="filtro-periodo" role="group" aria-label="Filtrar período">
+          <button type="button" class="periodo-btn active" data-filtro="todos">Todos</button>
+          <button type="button" class="periodo-btn" data-filtro="hoy">Hoy</button>
+          <button type="button" class="periodo-btn" data-filtro="manana">Mañana</button>
+          <button type="button" class="periodo-btn" data-filtro="semana">Semana</button>
         </div>
 
         <!-- RESUMEN DE TOTALES -->

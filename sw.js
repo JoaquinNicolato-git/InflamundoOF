@@ -1,4 +1,4 @@
-const CACHE_NAME = 'inflamundo-v15';
+const CACHE_NAME = 'inflamundo-v16';
 const ASSETS = [
   './',
   './index.html',

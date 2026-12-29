@@ -961,10 +961,6 @@ button {
   margin-bottom: 14px;
 }
 
-.filtro-periodo-5 {
-  grid-template-columns: repeat(5, 1fr);
-}
-
 .periodo-btn {
   border: none;
   background: transparent;
