@@ -1353,55 +1353,78 @@ function renderPagosYGastos() {
       if (isNaN(t)) return false;
       return verTodos ? true : (t >= desdeMs && t <= hastaMs);
     })
-    .sort((a, b) => new Date(b.inicio) - new Date(a.inicio));
+    .sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
 
   contAgenda.innerHTML = '';
   if (eventosEnRango.length === 0) {
     contAgenda.innerHTML = '<p class="empty-msg">No hay alquileres en este filtro. Probá tocar "Todos" o "Actualizar".</p>';
   } else {
+    const hoyKey = hoyISO();
+    const grupos = new Map();
+
     eventosEnRango.forEach(ev => {
-      const evId = obtenerIdEventoAgenda(ev);
-      const pago = pagos.find(p => p.eventoId === evId);
-      const fechaTxt = new Date(ev.inicio).toLocaleDateString('es-AR', {
-        weekday: 'short',
-        day: '2-digit',
-        month: '2-digit',
-        year: '2-digit'
-      });
-      const horaTxt = ev.todoElDia ? 'Todo el día' : formatearHora(ev.inicio, false);
+      const key = fechaAISO(new Date(ev.inicio));
+      if (!grupos.has(key)) grupos.set(key, []);
+      grupos.get(key).push(ev);
+    });
 
-      let badgeHtml = '<span class="badge badge-inactivo">Sin confirmar</span>';
-      let claseBorde = '';
-      let detallePago = 'Tocá para registrar pago';
+    grupos.forEach((evs, key) => {
+      const fechaObj = parseFechaLocal(key);
+      const esHoy = key === hoyKey;
+      const diaNum = fechaObj ? String(fechaObj.getDate()) : key.slice(-2);
+      const diaSem = fechaObj
+        ? fechaObj.toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', '')
+        : '';
 
-      if (pago) {
-        const resta = Math.max(0, pago.total - pago.abonado);
-        if (resta > 0) {
-          badgeHtml = '<span class="badge urg-media">Pago parcial</span>';
-          claseBorde = 'borde-urg-media';
-          detallePago = `${escaparHTML(pago.medio)} · Abonó ${formatearPlata(pago.abonado)} de ${formatearPlata(pago.total)} (resta ${formatearPlata(resta)})`;
-        } else {
-          badgeHtml = '<span class="badge urg-baja">Pagado</span>';
-          claseBorde = 'borde-urg-baja';
-          detallePago = `${escaparHTML(pago.medio)} · Total abonado: ${formatearPlata(pago.abonado)}`;
-        }
-      }
+      const filaEl = document.createElement('div');
+      filaEl.className = `agenda-dia-fila ${esHoy ? 'es-hoy' : ''}`;
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `item-card pago-agenda-card ${claseBorde}`;
-      btn.innerHTML = `
-        <div class="item-top" style="align-items:center;">
-          <div>
-            <strong>${escaparHTML(ev.titulo || 'Alquiler sin título')}</strong>
-            ${badgeHtml}
-            <div class="item-meta">${escaparHTML(fechaTxt)} · ${escaparHTML(horaTxt)}</div>
-            <div class="item-meta" style="margin-top:4px; color:var(--text-main);">${detallePago}</div>
-          </div>
-        </div>
+      const colFecha = document.createElement('div');
+      colFecha.className = 'agenda-dia-col';
+      colFecha.innerHTML = `
+        <span class="agenda-dia-sem">${escaparHTML(diaSem)}</span>
+        <span class="agenda-dia-num">${escaparHTML(diaNum)}</span>
       `;
-      btn.addEventListener('click', () => abrirModalPagoDesdeEvento(ev));
-      contAgenda.appendChild(btn);
+
+      const itemsEl = document.createElement('div');
+      itemsEl.className = 'agenda-dia-items';
+
+      evs.forEach(ev => {
+        const evId = obtenerIdEventoAgenda(ev);
+        const pago = pagos.find(p => p.eventoId === evId);
+        const rangoHorario = ev.todoElDia
+          ? 'Todo el día'
+          : `${formatearHora(ev.inicio, false)}–${formatearHora(ev.fin, false)}`;
+
+        let claseEstado = '';
+        let subTexto = rangoHorario;
+
+        if (pago) {
+          const resta = Math.max(0, pago.total - pago.abonado);
+          if (resta > 0) {
+            claseEstado = 'pago-parcial';
+            subTexto = `${rangoHorario} · Parcial: ${formatearPlata(pago.abonado)} / ${formatearPlata(pago.total)}`;
+          } else {
+            claseEstado = 'pago-ok';
+            subTexto = `${rangoHorario} · Pagado (${escaparHTML(pago.medio)}) ${formatearPlata(pago.abonado)}`;
+          }
+        }
+
+        const btnEv = document.createElement('button');
+        btnEv.type = 'button';
+        btnEv.className = `agenda-evento-card ${claseEstado}`;
+        btnEv.innerHTML = `
+          <span class="agenda-evento-titulo">${escaparHTML(ev.titulo || 'Alquiler sin título')}</span>
+          <span class="agenda-evento-hora">${subTexto}</span>
+        `;
+
+        btnEv.addEventListener('click', () => abrirModalPagoDesdeEvento(ev));
+        itemsEl.appendChild(btnEv);
+      });
+
+      filaEl.appendChild(colFecha);
+      filaEl.appendChild(itemsEl);
+      contAgenda.appendChild(filaEl);
     });
   }
 

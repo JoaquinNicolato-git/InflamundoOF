@@ -924,6 +924,14 @@ button {
   filter: brightness(0.92);
 }
 
+.agenda-evento-card.pago-ok {
+  background: #0f7b6c;
+}
+
+.agenda-evento-card.pago-parcial {
+  background: #d97706;
+}
+
 .agenda-evento-titulo {
   font-size: 12px;
   font-weight: 500;
@@ -1021,17 +1029,6 @@ button {
 .finanzas-sub {
   font-size: 11px;
   color: var(--text-muted);
-}
-
-.pago-agenda-card {
-  width: 100%;
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.08s ease, background 0.12s ease;
-}
-
-.pago-agenda-card:active {
-  transform: scale(0.99);
 }
 
 .modal-actions-row {
