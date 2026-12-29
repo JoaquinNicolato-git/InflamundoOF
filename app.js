@@ -41,6 +41,10 @@ let personal = cargarStorage('inflamundo_personal');
 let turbinas = cargarStorage('inflamundo_turbinas');
 let cables = cargarStorage('inflamundo_cables');
 let puffsGazebos = cargarStorage('inflamundo_puffs_gazebos');
+let pagos = cargarStorage('inflamundo_pagos');
+let gastos = cargarStorage('inflamundo_gastos');
+let filtroHoras = 168; // Por defecto: última semana
+let eventoPagoActual = null;
 
 // --- GUARDADO ---
 function guardar() {
@@ -79,6 +83,16 @@ function guardarPuffsGazebos() {
   localStorage.setItem('inflamundo_puffs_gazebos', JSON.stringify(puffsGazebos));
   renderStockGenerico(puffsGazebos, 'lista-puffs-gazebos', '🎪', 'No hay puffs ni gazebos registrados.', guardarPuffsGazebos, 'puff');
   renderResumenInicio();
+}
+
+function guardarPagos() {
+  localStorage.setItem('inflamundo_pagos', JSON.stringify(pagos));
+  renderPagosYGastos();
+}
+
+function guardarGastos() {
+  localStorage.setItem('inflamundo_gastos', JSON.stringify(gastos));
+  renderPagosYGastos();
 }
 
 // --- FECHAS (HORA LOCAL SIN DESFASE UTC) ---
@@ -139,8 +153,10 @@ btnCerrarMenu?.addEventListener('click', (e) => {
 backdrop?.addEventListener('click', cerrarMenu);
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && drawer?.classList.contains('open')) {
-    cerrarMenu();
+  if (e.key === 'Escape') {
+    if (drawer?.classList.contains('open')) cerrarMenu();
+    cerrarModalEvento();
+    cerrarModalPago();
   }
 });
 
@@ -150,6 +166,10 @@ function navegarA(paginaId) {
 
   document.getElementById(`pag-${paginaId}`)?.classList.add('active');
   document.getElementById(`nav-${paginaId}`)?.classList.add('active');
+
+  if (paginaId === 'pagos') {
+    renderPagosYGastos();
+  }
 
   cerrarMenu();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -733,7 +753,7 @@ function renderPersonal() {
   });
 }
 
-// --- AGENDA GOOGLE CALENDAR (VISTA MES EXCLUSIVA Y AGENDA APILADA EXCLUSIVA) ---
+// --- AGENDA GOOGLE CALENDAR ---
 const CALENDAR_API_URL = 'https://script.google.com/macros/s/AKfycbwmTktdYZG-pDUBmzPrBu0IHvBqTZBJMMAn5LzmBbmrGHHjO8MIHOg6lf6CvdKAFuXS/exec';
 
 let agendaEventos = cargarStorage('inflamundo_agenda', []);
@@ -743,6 +763,11 @@ let calTipoVista = localStorage.getItem('inflamundo_agenda_vista') === 'agenda' 
 let calFechaVista = new Date();
 calFechaVista.setDate(1);
 let calFechaSeleccionada = hoyISO();
+
+function obtenerIdEventoAgenda(ev) {
+  if (ev.id) return String(ev.id);
+  return `${ev.inicio || ''}_${ev.titulo || ''}`;
+}
 
 function actualizarEstadoVistaAgenda() {
   const esAgenda = calTipoVista === 'agenda';
@@ -811,6 +836,10 @@ function abrirModalEvento(ev) {
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.ubicacion)}`
     : '';
 
+  const evId = obtenerIdEventoAgenda(ev);
+  const pagoExistente = pagos.find(p => p.eventoId === evId);
+  const textoBotonPago = pagoExistente ? 'Editar pago registrado' : '💵 Registrar pago';
+
   titulo.textContent = ev.titulo || 'Pedido sin título';
   body.innerHTML = `
     <div class="ev-row">
@@ -828,7 +857,13 @@ function abrirModalEvento(ev) {
       <div class="ev-label">Información / Planilla</div>
       <div class="ev-value">${ev.descripcion ? escaparHTML(ev.descripcion) : 'Sin detalles adicionales.'}</div>
     </div>
+    <button type="button" class="btn-primary" id="btn-abrir-pago-desde-ev">${textoBotonPago}</button>
   `;
+
+  document.getElementById('btn-abrir-pago-desde-ev')?.addEventListener('click', () => {
+    cerrarModalEvento();
+    abrirModalPagoDesdeEvento(ev);
+  });
 
   backdrop.classList.add('open');
 }
@@ -1069,12 +1104,17 @@ function cargarAgendaJSONP(url, timeoutMs = 12000) {
 
 async function sincronizarAgenda(silencioso = false) {
   const btn = document.getElementById('btn-sync-agenda');
+  const btnPagos = document.getElementById('btn-sync-pagos');
   const estado = document.getElementById('agenda-estado');
 
   try {
     if (btn) {
       btn.disabled = true;
       btn.textContent = 'Cargando...';
+    }
+    if (btnPagos) {
+      btnPagos.disabled = true;
+      btnPagos.textContent = 'Cargando...';
     }
     if (estado && !silencioso) estado.textContent = 'Sincronizando con Google Calendar...';
 
@@ -1093,6 +1133,7 @@ async function sincronizarAgenda(silencioso = false) {
       localStorage.setItem('inflamundo_agenda_sync', agendaUltimaSync);
       if (!silencioso) reproducirSonidoClick('normal');
       renderAgenda();
+      renderPagosYGastos();
     } else {
       throw new Error('Respuesta inválida de Google Apps Script');
     }
@@ -1106,11 +1147,312 @@ async function sincronizarAgenda(silencioso = false) {
       btn.disabled = false;
       btn.textContent = 'Actualizar';
     }
+    if (btnPagos) {
+      btnPagos.disabled = false;
+      btnPagos.textContent = 'Actualizar';
+    }
   }
 }
 
 document.getElementById('btn-sync-agenda')?.addEventListener('click', () => sincronizarAgenda(false));
+document.getElementById('btn-sync-pagos')?.addEventListener('click', () => sincronizarAgenda(false));
 document.getElementById('nav-agenda')?.addEventListener('click', () => sincronizarAgenda(true));
+document.getElementById('nav-pagos')?.addEventListener('click', () => sincronizarAgenda(true));
+
+// --- PAGOS Y GASTOS VINCULADOS A LA AGENDA ---
+function formatearPlata(num) {
+  return '$' + Number(num || 0).toLocaleString('es-AR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  });
+}
+
+function abrirModalPagoDesdeEvento(ev) {
+  eventoPagoActual = ev;
+  const backdrop = document.getElementById('pago-modal-backdrop');
+  const info = document.getElementById('pago-modal-info');
+  const medioEl = document.getElementById('pago-medio');
+  const totalEl = document.getElementById('pago-total');
+  const estadoEl = document.getElementById('pago-estado');
+  const abonadoEl = document.getElementById('pago-abonado');
+  const grupoAbonado = document.getElementById('grupo-monto-abonado');
+  const btnBorrar = document.getElementById('btn-borrar-pago');
+
+  if (!backdrop || !info) return;
+
+  const fechaTxt = new Date(ev.inicio).toLocaleDateString('es-AR', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit'
+  });
+  const horaTxt = ev.todoElDia ? 'Todo el día' : formatearHora(ev.inicio, false);
+  info.textContent = `${ev.titulo || 'Alquiler sin título'}\n${fechaTxt} · ${horaTxt}${ev.ubicacion ? `\n${ev.ubicacion}` : ''}`;
+
+  const evId = obtenerIdEventoAgenda(ev);
+  const existente = pagos.find(p => p.eventoId === evId);
+
+  if (existente) {
+    medioEl.value = existente.medio || 'Efectivo';
+    totalEl.value = existente.total;
+    const esParcial = existente.abonado < existente.total;
+    estadoEl.value = esParcial ? 'parcial' : 'total';
+    grupoAbonado.style.display = esParcial ? 'flex' : 'none';
+    abonadoEl.required = esParcial;
+    abonadoEl.value = esParcial ? existente.abonado : '';
+    btnBorrar.style.display = 'inline-flex';
+  } else {
+    medioEl.value = 'Efectivo';
+    totalEl.value = '';
+    estadoEl.value = 'total';
+    grupoAbonado.style.display = 'none';
+    abonadoEl.required = false;
+    abonadoEl.value = '';
+    btnBorrar.style.display = 'none';
+  }
+
+  backdrop.classList.add('open');
+}
+
+function cerrarModalPago() {
+  eventoPagoActual = null;
+  document.getElementById('pago-modal-backdrop')?.classList.remove('open');
+}
+
+document.getElementById('btn-cerrar-pago-modal')?.addEventListener('click', cerrarModalPago);
+document.getElementById('pago-modal-backdrop')?.addEventListener('click', (e) => {
+  if (e.target.id === 'pago-modal-backdrop') cerrarModalPago();
+});
+
+document.getElementById('pago-estado')?.addEventListener('change', (e) => {
+  const grupoAbonado = document.getElementById('grupo-monto-abonado');
+  const inputAbonado = document.getElementById('pago-abonado');
+  const esParcial = e.target.value === 'parcial';
+
+  if (grupoAbonado) grupoAbonado.style.display = esParcial ? 'flex' : 'none';
+  if (inputAbonado) {
+    inputAbonado.required = esParcial;
+    if (!esParcial) inputAbonado.value = '';
+  }
+});
+
+document.getElementById('form-pago-modal')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!eventoPagoActual) return;
+
+  const medio = document.getElementById('pago-medio')?.value || 'Efectivo';
+  const total = parseFloat(document.getElementById('pago-total')?.value || 0);
+  const estado = document.getElementById('pago-estado')?.value || 'total';
+  const abonadoInput = parseFloat(document.getElementById('pago-abonado')?.value || 0);
+
+  if (isNaN(total) || total <= 0) return;
+
+  const abonado = estado === 'total' ? total : Math.min(Math.max(0, abonadoInput), total);
+  const evId = obtenerIdEventoAgenda(eventoPagoActual);
+  const idx = pagos.findIndex(p => p.eventoId === evId);
+
+  const registro = {
+    id: idx >= 0 ? pagos[idx].id : Date.now(),
+    eventoId: evId,
+    eventoFecha: eventoPagoActual.inicio,
+    fechaRegistro: new Date().toISOString(),
+    cliente: eventoPagoActual.titulo || 'Alquiler sin título',
+    medio,
+    total,
+    abonado,
+    completo: abonado >= total
+  };
+
+  if (idx >= 0) {
+    pagos[idx] = registro;
+  } else {
+    pagos.unshift(registro);
+  }
+
+  reproducirSonidoClick('normal');
+  cerrarModalPago();
+  guardarPagos();
+});
+
+document.getElementById('btn-borrar-pago')?.addEventListener('click', () => {
+  if (!eventoPagoActual) return;
+  const evId = obtenerIdEventoAgenda(eventoPagoActual);
+  if (!confirm('¿Quitar el registro de pago de este alquiler?')) return;
+  pagos = pagos.filter(p => p.eventoId !== evId);
+  reproducirSonidoClick('normal');
+  cerrarModalPago();
+  guardarPagos();
+});
+
+document.querySelectorAll('.periodo-btn[data-horas]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.periodo-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    filtroHoras = Number(btn.dataset.horas) || 168;
+
+    const labels = {
+      24: 'Últimas 24 hs',
+      48: 'Últimas 48 hs',
+      72: 'Últimas 72 hs',
+      168: 'Última semana'
+    };
+    const tag = document.getElementById('pagos-rango-label');
+    if (tag) tag.textContent = labels[filtroHoras] || 'Última semana';
+
+    reproducirSonidoClick('normal');
+    renderPagosYGastos();
+  });
+});
+
+document.getElementById('form-gasto')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const concepto = document.getElementById('gasto-concepto')?.value.trim();
+  const monto = parseFloat(document.getElementById('gasto-monto')?.value || 0);
+  const medio = document.getElementById('gasto-medio')?.value || 'Efectivo';
+
+  if (!concepto || isNaN(monto) || monto <= 0) return;
+
+  gastos.unshift({
+    id: Date.now(),
+    fecha: new Date().toISOString(),
+    concepto,
+    monto,
+    medio
+  });
+
+  e.target.reset();
+  reproducirSonidoClick('normal');
+  guardarGastos();
+});
+
+function renderPagosYGastos() {
+  const contAgenda = document.getElementById('lista-pagos-agenda');
+  const contGastos = document.getElementById('lista-gastos');
+  if (!contAgenda || !contGastos) return;
+
+  const ahora = Date.now();
+  const limiteMs = filtroHoras * 60 * 60 * 1000;
+  const desdeMs = ahora - limiteMs;
+
+  // Filtrar eventos de la agenda que ocurrieron en las últimas X horas (o hasta 12h hacia adelante para el finde actual)
+  const eventosEnRango = agendaEventos
+    .filter(ev => {
+      const t = new Date(ev.inicio).getTime();
+      return t >= desdeMs && t <= (ahora + 12 * 60 * 60 * 1000);
+    })
+    .sort((a, b) => new Date(b.inicio) - new Date(a.inicio));
+
+  contAgenda.innerHTML = '';
+  if (eventosEnRango.length === 0) {
+    contAgenda.innerHTML = '<p class="empty-msg">No hay alquileres en la agenda para este período. Tocá "Actualizar" o ampliá el rango (ej: Semana).</p>';
+  } else {
+    eventosEnRango.forEach(ev => {
+      const evId = obtenerIdEventoAgenda(ev);
+      const pago = pagos.find(p => p.eventoId === evId);
+      const fechaTxt = new Date(ev.inicio).toLocaleDateString('es-AR', {
+        weekday: 'short',
+        day: '2-digit',
+        month: '2-digit'
+      });
+      const horaTxt = ev.todoElDia ? 'Todo el día' : formatearHora(ev.inicio, false);
+
+      let badgeHtml = '<span class="badge badge-inactivo">Sin confirmar</span>';
+      let claseBorde = '';
+      let detallePago = 'Tocá para registrar pago';
+
+      if (pago) {
+        const resta = Math.max(0, pago.total - pago.abonado);
+        if (resta > 0) {
+          badgeHtml = '<span class="badge urg-media">Pago parcial</span>';
+          claseBorde = 'borde-urg-media';
+          detallePago = `${escaparHTML(pago.medio)} · Abonó ${formatearPlata(pago.abonado)} de ${formatearPlata(pago.total)} (resta ${formatearPlata(resta)})`;
+        } else {
+          badgeHtml = '<span class="badge urg-baja">Pagado</span>';
+          claseBorde = 'borde-urg-baja';
+          detallePago = `${escaparHTML(pago.medio)} · Total abonado: ${formatearPlata(pago.abonado)}`;
+        }
+      }
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `item-card pago-agenda-card ${claseBorde}`;
+      btn.innerHTML = `
+        <div class="item-top" style="align-items:center;">
+          <div>
+            <strong>${escaparHTML(ev.titulo || 'Alquiler sin título')}</strong>
+            ${badgeHtml}
+            <div class="item-meta">${escaparHTML(fechaTxt)} · ${escaparHTML(horaTxt)}</div>
+            <div class="item-meta" style="margin-top:4px; color:var(--text-main);">${detallePago}</div>
+          </div>
+        </div>
+      `;
+      btn.addEventListener('click', () => abrirModalPagoDesdeEvento(ev));
+      contAgenda.appendChild(btn);
+    });
+  }
+
+  // Totales de pagos registrados en el período
+  let ingTotal = 0;
+  let ingEfectivo = 0;
+  let ingTransf = 0;
+  let saldoPendiente = 0;
+
+  pagos.forEach(p => {
+    const fechaRef = new Date(p.eventoFecha || p.fechaRegistro).getTime();
+    if (fechaRef >= desdeMs && fechaRef <= (ahora + 12 * 60 * 60 * 1000)) {
+      ingTotal += p.abonado;
+      if (p.medio === 'Efectivo') ingEfectivo += p.abonado;
+      else ingTransf += p.abonado;
+      saldoPendiente += Math.max(0, p.total - p.abonado);
+    }
+  });
+
+  // Gastos en el período
+  const gastosFiltrados = gastos.filter(g => (ahora - new Date(g.fecha).getTime()) <= limiteMs);
+  let totalGastos = 0;
+  contGastos.innerHTML = '';
+
+  if (gastosFiltrados.length === 0) {
+    contGastos.innerHTML = '<p class="empty-msg">No hay gastos registrados en este período.</p>';
+  } else {
+    gastosFiltrados.forEach(g => {
+      totalGastos += g.monto;
+      const fechaTxt = new Date(g.fecha).toLocaleString('es-AR', {
+        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
+      });
+
+      const el = document.createElement('div');
+      el.className = 'item-card borde-urg-alta';
+      el.innerHTML = `
+        <div class="item-top" style="align-items:center;">
+          <div>
+            <strong>${escaparHTML(g.concepto)}</strong>
+            <div class="item-meta">${escaparHTML(g.medio)} · ${fechaTxt}</div>
+          </div>
+          <strong style="color:#d44c47;">-${formatearPlata(g.monto)}</strong>
+        </div>
+      `;
+
+      agregarEventoLongPress(el, () => {
+        if (confirm(`¿Eliminar el gasto "${g.concepto}"?`)) {
+          gastos = gastos.filter(item => item.id !== g.id);
+          guardarGastos();
+        }
+      });
+
+      contGastos.appendChild(el);
+    });
+  }
+
+  document.getElementById('count-gastos').textContent = String(gastosFiltrados.length);
+  document.getElementById('total-ingresos').textContent = formatearPlata(ingTotal);
+  document.getElementById('detalle-ingresos').textContent = `Ef: ${formatearPlata(ingEfectivo)} · Transf: ${formatearPlata(ingTransf)}`;
+  document.getElementById('total-gastos').textContent = formatearPlata(totalGastos);
+  document.getElementById('detalle-gastos').textContent = `${gastosFiltrados.length} ${gastosFiltrados.length === 1 ? 'constancia' : 'constancias'}`;
+  document.getElementById('total-neto').textContent = formatearPlata(ingTotal - totalGastos);
+  document.getElementById('detalle-pendiente').textContent = saldoPendiente > 0
+    ? `Pendiente por cobrar: ${formatearPlata(saldoPendiente)}`
+    : 'Sin saldos pendientes';
+}
 
 function marcarIngreso(id) {
   reproducirSonidoClick('normal');
@@ -1234,7 +1576,9 @@ document.getElementById('btn-exportar')?.addEventListener('click', () => {
     inflamundo_personal: personal,
     inflamundo_turbinas: turbinas,
     inflamundo_cables: cables,
-    inflamundo_puffs_gazebos: puffsGazebos
+    inflamundo_puffs_gazebos: puffsGazebos,
+    inflamundo_pagos: pagos,
+    inflamundo_gastos: gastos
   };
 
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -1263,6 +1607,8 @@ document.getElementById('input-importar')?.addEventListener('change', (e) => {
       if (Array.isArray(data.inflamundo_turbinas)) localStorage.setItem('inflamundo_turbinas', JSON.stringify(data.inflamundo_turbinas));
       if (Array.isArray(data.inflamundo_cables)) localStorage.setItem('inflamundo_cables', JSON.stringify(data.inflamundo_cables));
       if (Array.isArray(data.inflamundo_puffs_gazebos)) localStorage.setItem('inflamundo_puffs_gazebos', JSON.stringify(data.inflamundo_puffs_gazebos));
+      if (Array.isArray(data.inflamundo_pagos)) localStorage.setItem('inflamundo_pagos', JSON.stringify(data.inflamundo_pagos));
+      if (Array.isArray(data.inflamundo_gastos)) localStorage.setItem('inflamundo_gastos', JSON.stringify(data.inflamundo_gastos));
 
       location.reload();
     } catch (err) {
@@ -1290,3 +1636,4 @@ renderTareas();
 renderVehiculos();
 renderPersonal();
 renderAgenda();
+renderPagosYGastos();

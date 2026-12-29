@@ -45,6 +45,10 @@
         <span class="drawer-icon">📅</span>
         <span>Agenda</span>
       </button>
+      <button type="button" data-page="pagos" class="drawer-link" id="nav-pagos">
+        <span class="drawer-icon">💵</span>
+        <span>Pagos y Gastos</span>
+      </button>
       <button type="button" data-page="inventario" class="drawer-link" id="nav-inventario">
         <span class="drawer-icon">📦</span>
         <span>Inventario</span>
@@ -183,6 +187,89 @@
 
         <!-- VISTA TIPO AGENDA APILADA -->
         <div class="cal-agenda-lista" id="cal-agenda-lista" hidden></div>
+      </section>
+    </main>
+
+    <!-- PÁGINA: PAGOS Y GASTOS -->
+    <main id="pag-pagos" class="pagina">
+      <section class="card">
+        <div class="card-head">
+          <h2>Contador</h2>
+          <span class="subtle-tag" id="pagos-rango-label">Última semana</span>
+        </div>
+
+        <!-- SELECTOR DE PERÍODO -->
+        <div class="filtro-periodo" role="group" aria-label="Filtrar período">
+          <button type="button" class="periodo-btn" data-horas="24">24 hs</button>
+          <button type="button" class="periodo-btn" data-horas="48">48 hs</button>
+          <button type="button" class="periodo-btn" data-horas="72">72 hs</button>
+          <button type="button" class="periodo-btn active" data-horas="168">Semana</button>
+        </div>
+
+        <!-- RESUMEN DE TOTALES -->
+        <div class="finanzas-grid">
+          <div class="finanzas-box box-ingreso">
+            <span class="finanzas-label">Ingresos</span>
+            <strong class="finanzas-valor" id="total-ingresos">$0</strong>
+            <span class="finanzas-sub" id="detalle-ingresos">Ef: $0 · Transf: $0</span>
+          </div>
+          <div class="finanzas-box box-gasto">
+            <span class="finanzas-label">Gastos</span>
+            <strong class="finanzas-valor" id="total-gastos">$0</strong>
+            <span class="finanzas-sub" id="detalle-gastos">0 constancias</span>
+          </div>
+          <div class="finanzas-box box-neto">
+            <span class="finanzas-label">Balance Neto</span>
+            <strong class="finanzas-valor" id="total-neto">$0</strong>
+            <span class="finanzas-sub" id="detalle-pendiente">Sin saldos pendientes</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ALQUILERES DESDE LA AGENDA -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Alquileres de la Agenda</h2>
+          <button type="button" class="btn-secondary btn-sm" id="btn-sync-pagos">Actualizar</button>
+        </div>
+        <p class="helper-text" style="margin-bottom:10px;">
+          Tocá un alquiler para confirmar si abonó el total o un pago parcial, y elegir efectivo o transferencia.
+        </p>
+        <div id="lista-pagos-agenda" class="stack"></div>
+      </section>
+
+      <!-- CONSTANCIA DE GASTOS -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Constancia de Gastos</h2>
+          <span class="count-pill" id="count-gastos">0</span>
+        </div>
+
+        <form id="form-gasto" class="form-grid">
+          <div class="field-group">
+            <label for="gasto-concepto">Concepto / Motivo</label>
+            <input type="text" id="gasto-concepto" placeholder="Ej: Carga de gas, nafta, cinta..." required>
+          </div>
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="gasto-monto">Monto ($)</label>
+              <input type="number" id="gasto-monto" placeholder="0" min="0" step="0.01" required>
+            </div>
+            <div class="field-group">
+              <label for="gasto-medio">Medio de pago</label>
+              <select id="gasto-medio">
+                <option value="Efectivo">Efectivo</option>
+                <option value="Transferencia">Transferencia</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary">Guardar gasto</button>
+        </form>
+
+        <div class="tareas-separador">
+          <span class="tareas-subtitulo">Gastos en este período</span>
+        </div>
+        <div id="lista-gastos" class="stack"></div>
       </section>
     </main>
 
@@ -331,6 +418,59 @@
         <button type="button" class="btn-close-drawer" id="btn-cerrar-ev-modal" aria-label="Cerrar">&times;</button>
       </div>
       <div class="evento-modal-body" id="ev-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMACIÓN DE PAGO DE UN ALQUILER DE LA AGENDA -->
+  <div class="evento-modal-backdrop" id="pago-modal-backdrop">
+    <div class="evento-modal" role="dialog" aria-modal="true" aria-labelledby="pago-modal-titulo">
+      <div class="evento-modal-head">
+        <h3 id="pago-modal-titulo">Registrar pago</h3>
+        <button type="button" class="btn-close-drawer" id="btn-cerrar-pago-modal" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="evento-modal-body">
+        <div class="ev-row">
+          <div class="ev-label">Alquiler seleccionado</div>
+          <div class="ev-value" id="pago-modal-info">-</div>
+        </div>
+
+        <form id="form-pago-modal" class="form-grid">
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="pago-medio">Medio de pago</label>
+              <select id="pago-medio">
+                <option value="Efectivo">Efectivo</option>
+                <option value="Transferencia">Transferencia</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="pago-total">Total del alquiler ($)</label>
+              <input type="number" id="pago-total" placeholder="0" min="0" step="0.01" required>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="pago-estado">¿Abonó el total?</label>
+              <select id="pago-estado">
+                <option value="total">Sí, abonó el total</option>
+                <option value="parcial">No, pago parcial</option>
+              </select>
+            </div>
+            <div class="field-group" id="grupo-monto-abonado" style="display: none;">
+              <label for="pago-abonado">¿Cuánto abonó? ($)</label>
+              <input type="number" id="pago-abonado" placeholder="0" min="0" step="0.01">
+            </div>
+          </div>
+
+          <div class="modal-actions-row">
+            <button type="button" class="btn-secondary" id="btn-borrar-pago" style="display:none; color:#d44c47; border-color:#f6c6c2;">
+              Quitar pago
+            </button>
+            <button type="submit" class="btn-primary" style="flex:1;">Confirmar pago</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 
