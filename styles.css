@@ -671,7 +671,7 @@ button {
   color: var(--danger) !important;
 }
 
-/* --- CALENDARIO Y AGENDA ESTILO GOOGLE CALENDAR --- */
+/* --- CALENDARIO Y AGENDA --- */
 .cal-toolbar {
   display: flex;
   align-items: center;
@@ -684,7 +684,7 @@ button {
 .cal-nav-group {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
 .cal-mes-titulo {
@@ -692,6 +692,8 @@ button {
   font-weight: 600;
   text-transform: capitalize;
   color: var(--text-main);
+  min-width: 120px;
+  text-align: center;
 }
 
 .cal-vista-row {
@@ -839,7 +841,7 @@ button {
   background: #cde3fa;
 }
 
-/* --- VISTA TIPO AGENDA APILADA ESTILO GOOGLE CALENDAR --- */
+/* --- VISTA TIPO AGENDA APILADA --- */
 .cal-agenda-lista {
   display: flex;
   flex-direction: column;
@@ -939,7 +941,186 @@ button {
   line-height: 1.2;
 }
 
-/* --- MODAL DE DETALLE / PLANILLA DEL EVENTO --- */
+/* --- PAGOS Y GASTOS --- */
+.filtro-periodo {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  background: var(--bg-subtle);
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  margin-bottom: 14px;
+}
+
+.filtro-periodo-5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.periodo-btn {
+  border: none;
+  background: transparent;
+  padding: 7px 4px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.periodo-btn.active {
+  background: var(--bg-surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.finanzas-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.finanzas-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.finanzas-box.box-neto {
+  grid-column: 1 / -1;
+  background: #f2f7fd;
+  border-color: #cde3fa;
+}
+
+.finanzas-box.box-ingreso {
+  border-left: 3px solid var(--success);
+}
+
+.finanzas-box.box-gasto {
+  border-left: 3px solid var(--danger);
+}
+
+.finanzas-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.finanzas-valor {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.finanzas-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pago-agenda-card {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.pago-agenda-card:active {
+  transform: scale(0.99);
+}
+
+.modal-actions-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+/* --- REPERTORIO Y GRÁFICO --- */
+.repertorio-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.chart-wrap {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: end;
+  gap: 8px;
+  height: 150px;
+  padding: 16px 8px 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.chart-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  gap: 4px;
+  min-width: 0;
+}
+
+.chart-val {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.chart-bar-track {
+  width: 100%;
+  max-width: 34px;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.chart-bar {
+  width: 100%;
+  min-height: 4px;
+  background: #cde3fa;
+  border-radius: 4px 4px 0 0;
+  transition: height 0.25s ease, background-color 0.2s ease;
+}
+
+.chart-col.es-actual .chart-bar {
+  background: var(--accent);
+}
+
+.chart-col.es-actual .chart-val,
+.chart-col.es-actual .chart-lbl {
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+.chart-lbl {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.var-sube {
+  color: var(--success) !important;
+}
+
+.var-baja {
+  color: var(--danger) !important;
+}
+
+/* --- MODALES --- */
 .evento-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1037,100 +1218,4 @@ button {
   .cal-ir-fecha {
     margin-left: 0;
   }
-}
-
-/* --- PAGOS Y GASTOS --- */
-.filtro-periodo {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  background: var(--bg-subtle);
-  padding: 4px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color);
-  margin-bottom: 14px;
-}
-
-.periodo-btn {
-  border: none;
-  background: transparent;
-  padding: 7px 6px;
-  border-radius: 5px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.periodo-btn.active {
-  background: var(--bg-surface);
-  color: var(--accent);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-
-.finanzas-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.finanzas-box {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.finanzas-box.box-neto {
-  grid-column: 1 / -1;
-  background: #f2f7fd;
-  border-color: #cde3fa;
-}
-
-.finanzas-box.box-ingreso {
-  border-left: 3px solid var(--success);
-}
-
-.finanzas-box.box-gasto {
-  border-left: 3px solid var(--danger);
-}
-
-.finanzas-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-}
-
-.finanzas-valor {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.finanzas-sub {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.pago-agenda-card {
-  width: 100%;
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.08s ease, background 0.12s ease;
-}
-
-.pago-agenda-card:active {
-  transform: scale(0.99);
-}
-
-.modal-actions-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-top: 4px;
 }

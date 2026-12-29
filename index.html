@@ -137,7 +137,7 @@
       </section>
     </main>
 
-    <!-- PÁGINA: AGENDA DE PEDIDOS (VISTA CALENDARIO / AGENDA) -->
+    <!-- PÁGINA: AGENDA DE PEDIDOS -->
     <main id="pag-agenda" class="pagina">
       <section class="card">
         <div class="card-head">
@@ -149,14 +149,14 @@
           Última sincronización: nunca
         </p>
 
-        <!-- CONTROLES DE NAVEGACIÓN -->
+        <!-- CONTROLES DE NAVEGACIÓN: MES A LA IZQUIERDA CON FLECHAS, HOY A LA DERECHA -->
         <div class="cal-toolbar">
           <div class="cal-nav-group">
             <button type="button" class="btn-secondary btn-sm" id="cal-prev" aria-label="Mes anterior">‹</button>
-            <button type="button" class="btn-secondary btn-sm" id="cal-hoy">Hoy</button>
+            <div class="cal-mes-titulo" id="cal-mes-titulo">Diciembre 2026</div>
             <button type="button" class="btn-secondary btn-sm" id="cal-next" aria-label="Mes siguiente">›</button>
           </div>
-          <div class="cal-mes-titulo" id="cal-mes-titulo">Diciembre 2026</div>
+          <button type="button" class="btn-secondary btn-sm" id="cal-hoy">Hoy</button>
         </div>
 
         <!-- SELECTOR DE VISTA E IR A FECHA -->
@@ -195,15 +195,16 @@
       <section class="card">
         <div class="card-head">
           <h2>Contador</h2>
-          <span class="subtle-tag" id="pagos-rango-label">Última semana</span>
+          <span class="subtle-tag" id="pagos-rango-label">Todos los eventos</span>
         </div>
 
         <!-- SELECTOR DE PERÍODO -->
-        <div class="filtro-periodo" role="group" aria-label="Filtrar período">
+        <div class="filtro-periodo filtro-periodo-5" role="group" aria-label="Filtrar período">
+          <button type="button" class="periodo-btn active" data-horas="todos">Todos</button>
           <button type="button" class="periodo-btn" data-horas="24">24 hs</button>
           <button type="button" class="periodo-btn" data-horas="48">48 hs</button>
           <button type="button" class="periodo-btn" data-horas="72">72 hs</button>
-          <button type="button" class="periodo-btn active" data-horas="168">Semana</button>
+          <button type="button" class="periodo-btn" data-horas="168">Semana</button>
         </div>
 
         <!-- RESUMEN DE TOTALES -->
@@ -232,9 +233,10 @@
           <h2>Alquileres de la Agenda</h2>
           <button type="button" class="btn-secondary btn-sm" id="btn-sync-pagos">Actualizar</button>
         </div>
-        <p class="helper-text" style="margin-bottom:10px;">
+        <p class="helper-text" style="margin-bottom:4px;">
           Tocá un alquiler para confirmar si abonó el total o un pago parcial, y elegir efectivo o transferencia.
         </p>
+        <p class="helper-text" id="pagos-agenda-estado" style="margin-bottom:10px;"></p>
         <div id="lista-pagos-agenda" class="stack"></div>
       </section>
 
@@ -270,6 +272,41 @@
           <span class="tareas-subtitulo">Gastos en este período</span>
         </div>
         <div id="lista-gastos" class="stack"></div>
+      </section>
+
+      <!-- REPERTORIO Y GRÁFICO DE CRECIMIENTO -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Repertorio y Evolución</h2>
+          <div class="cal-vista-switch" role="group" aria-label="Agrupación del gráfico">
+            <button type="button" class="cal-vista-btn active" id="chart-modo-mes" data-modo="mes">Meses</button>
+            <button type="button" class="cal-vista-btn" id="chart-modo-semana" data-modo="semana">Semanas</button>
+          </div>
+        </div>
+
+        <div class="cal-toolbar" style="margin-bottom:12px;">
+          <div class="cal-nav-group">
+            <button type="button" class="btn-secondary btn-sm" id="chart-prev" aria-label="Período anterior">‹</button>
+            <div class="cal-mes-titulo" id="chart-periodo-titulo">Diciembre 2026</div>
+            <button type="button" class="btn-secondary btn-sm" id="chart-next" aria-label="Período siguiente">›</button>
+          </div>
+          <button type="button" class="btn-secondary btn-sm" id="chart-hoy">Actual</button>
+        </div>
+
+        <div class="repertorio-stats">
+          <div class="finanzas-box">
+            <span class="finanzas-label">Total del período</span>
+            <strong class="finanzas-valor" id="chart-total-monto">$0</strong>
+            <span class="finanzas-sub" id="chart-total-cant">0 alquileres pagos</span>
+          </div>
+          <div class="finanzas-box">
+            <span class="finanzas-label">Variación</span>
+            <strong class="finanzas-valor" id="chart-variacion">—</strong>
+            <span class="finanzas-sub" id="chart-variacion-sub">vs. período anterior</span>
+          </div>
+        </div>
+
+        <div class="chart-wrap" id="chart-barras"></div>
       </section>
     </main>
 
@@ -421,7 +458,7 @@
     </div>
   </div>
 
-  <!-- MODAL DE CONFIRMACIÓN DE PAGO DE UN ALQUILER DE LA AGENDA -->
+  <!-- MODAL DE CONFIRMACIÓN DE PAGO -->
   <div class="evento-modal-backdrop" id="pago-modal-backdrop">
     <div class="evento-modal" role="dialog" aria-modal="true" aria-labelledby="pago-modal-titulo">
       <div class="evento-modal-head">

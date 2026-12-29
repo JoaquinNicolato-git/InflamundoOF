@@ -43,7 +43,9 @@ let cables = cargarStorage('inflamundo_cables');
 let puffsGazebos = cargarStorage('inflamundo_puffs_gazebos');
 let pagos = cargarStorage('inflamundo_pagos');
 let gastos = cargarStorage('inflamundo_gastos');
-let filtroHoras = 168; // Por defecto: última semana
+let filtroHoras = 'todos'; // 'todos' | 24 | 48 | 72 | 168
+let chartModo = 'mes'; // 'mes' | 'semana'
+let chartOffset = 0; // 0 = actual, -1 = anterior, etc.
 let eventoPagoActual = null;
 
 // --- GUARDADO ---
@@ -1287,16 +1289,18 @@ document.querySelectorAll('.periodo-btn[data-horas]').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.periodo-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    filtroHoras = Number(btn.dataset.horas) || 168;
+    const val = btn.dataset.horas;
+    filtroHoras = val === 'todos' ? 'todos' : (Number(val) || 168);
 
     const labels = {
+      todos: 'Todos los eventos',
       24: 'Últimas 24 hs',
       48: 'Últimas 48 hs',
       72: 'Últimas 72 hs',
       168: 'Última semana'
     };
     const tag = document.getElementById('pagos-rango-label');
-    if (tag) tag.textContent = labels[filtroHoras] || 'Última semana';
+    if (tag) tag.textContent = labels[filtroHoras] || 'Todos los eventos';
 
     reproducirSonidoClick('normal');
     renderPagosYGastos();
@@ -1327,23 +1331,33 @@ document.getElementById('form-gasto')?.addEventListener('submit', (e) => {
 function renderPagosYGastos() {
   const contAgenda = document.getElementById('lista-pagos-agenda');
   const contGastos = document.getElementById('lista-gastos');
+  const estadoPagos = document.getElementById('pagos-agenda-estado');
   if (!contAgenda || !contGastos) return;
 
   const ahora = Date.now();
-  const limiteMs = filtroHoras * 60 * 60 * 1000;
+  const verTodos = filtroHoras === 'todos';
+  const limiteMs = verTodos ? 0 : filtroHoras * 60 * 60 * 1000;
   const desdeMs = ahora - limiteMs;
+  const hastaMs = ahora + limiteMs;
 
-  // Filtrar eventos de la agenda que ocurrieron en las últimas X horas (o hasta 12h hacia adelante para el finde actual)
+  if (estadoPagos) {
+    estadoPagos.textContent = agendaEventos.length > 0
+      ? `${agendaEventos.length} eventos cargados desde la Agenda.`
+      : 'La Agenda no tiene eventos cargados. Tocá "Actualizar".';
+  }
+
   const eventosEnRango = agendaEventos
     .filter(ev => {
+      if (!ev.inicio) return false;
       const t = new Date(ev.inicio).getTime();
-      return t >= desdeMs && t <= (ahora + 12 * 60 * 60 * 1000);
+      if (isNaN(t)) return false;
+      return verTodos ? true : (t >= desdeMs && t <= hastaMs);
     })
     .sort((a, b) => new Date(b.inicio) - new Date(a.inicio));
 
   contAgenda.innerHTML = '';
   if (eventosEnRango.length === 0) {
-    contAgenda.innerHTML = '<p class="empty-msg">No hay alquileres en la agenda para este período. Tocá "Actualizar" o ampliá el rango (ej: Semana).</p>';
+    contAgenda.innerHTML = '<p class="empty-msg">No hay alquileres en este filtro. Probá tocar "Todos" o "Actualizar".</p>';
   } else {
     eventosEnRango.forEach(ev => {
       const evId = obtenerIdEventoAgenda(ev);
@@ -1351,7 +1365,8 @@ function renderPagosYGastos() {
       const fechaTxt = new Date(ev.inicio).toLocaleDateString('es-AR', {
         weekday: 'short',
         day: '2-digit',
-        month: '2-digit'
+        month: '2-digit',
+        year: '2-digit'
       });
       const horaTxt = ev.todoElDia ? 'Todo el día' : formatearHora(ev.inicio, false);
 
@@ -1398,7 +1413,7 @@ function renderPagosYGastos() {
 
   pagos.forEach(p => {
     const fechaRef = new Date(p.eventoFecha || p.fechaRegistro).getTime();
-    if (fechaRef >= desdeMs && fechaRef <= (ahora + 12 * 60 * 60 * 1000)) {
+    if (verTodos || (!isNaN(fechaRef) && fechaRef >= desdeMs && fechaRef <= hastaMs)) {
       ingTotal += p.abonado;
       if (p.medio === 'Efectivo') ingEfectivo += p.abonado;
       else ingTransf += p.abonado;
@@ -1407,7 +1422,11 @@ function renderPagosYGastos() {
   });
 
   // Gastos en el período
-  const gastosFiltrados = gastos.filter(g => (ahora - new Date(g.fecha).getTime()) <= limiteMs);
+  const gastosFiltrados = gastos.filter(g => {
+    if (verTodos) return true;
+    return (ahora - new Date(g.fecha).getTime()) <= limiteMs;
+  });
+
   let totalGastos = 0;
   contGastos.innerHTML = '';
 
@@ -1452,7 +1471,153 @@ function renderPagosYGastos() {
   document.getElementById('detalle-pendiente').textContent = saldoPendiente > 0
     ? `Pendiente por cobrar: ${formatearPlata(saldoPendiente)}`
     : 'Sin saldos pendientes';
+
+  renderGraficoEvolucion();
 }
+
+// --- GRÁFICO Y REPERTORIO (MESES / SEMANAS) ---
+function obtenerInicioSemana(fecha) {
+  const f = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+  const dia = (f.getDay() + 6) % 7; // Lunes = 0
+  f.setDate(f.getDate() - dia);
+  f.setHours(0, 0, 0, 0);
+  return f;
+}
+
+function resumirPeriodo(inicioMs, finMs) {
+  let monto = 0;
+  let cant = 0;
+  pagos.forEach(p => {
+    const t = new Date(p.eventoFecha || p.fechaRegistro).getTime();
+    if (!isNaN(t) && t >= inicioMs && t < finMs) {
+      monto += Number(p.abonado || 0);
+      cant += 1;
+    }
+  });
+  return { monto, cant };
+}
+
+function renderGraficoEvolucion() {
+  const cont = document.getElementById('chart-barras');
+  const titulo = document.getElementById('chart-periodo-titulo');
+  const elMonto = document.getElementById('chart-total-monto');
+  const elCant = document.getElementById('chart-total-cant');
+  const elVar = document.getElementById('chart-variacion');
+  const elVarSub = document.getElementById('chart-variacion-sub');
+  if (!cont || !titulo) return;
+
+  const hoy = new Date();
+  const barras = [];
+
+  if (chartModo === 'mes') {
+    const refMes = new Date(hoy.getFullYear(), hoy.getMonth() + chartOffset, 1);
+    titulo.textContent = refMes.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+
+    for (let i = 5; i >= 0; i--) {
+      const inicio = new Date(refMes.getFullYear(), refMes.getMonth() - i, 1);
+      const fin = new Date(refMes.getFullYear(), refMes.getMonth() - i + 1, 1);
+      const res = resumirPeriodo(inicio.getTime(), fin.getTime());
+      barras.push({
+        label: inicio.toLocaleDateString('es-AR', { month: 'short' }).replace('.', ''),
+        monto: res.monto,
+        cant: res.cant,
+        esActual: i === 0
+      });
+    }
+  } else {
+    const inicioBase = obtenerInicioSemana(hoy);
+    inicioBase.setDate(inicioBase.getDate() + chartOffset * 7);
+    const finBase = new Date(inicioBase);
+    finBase.setDate(finBase.getDate() + 6);
+
+    const fmtCorto = f => `${String(f.getDate()).padStart(2, '0')}/${String(f.getMonth() + 1).padStart(2, '0')}`;
+    titulo.textContent = `${fmtCorto(inicioBase)} al ${fmtCorto(finBase)}`;
+
+    for (let i = 5; i >= 0; i--) {
+      const inicio = new Date(inicioBase);
+      inicio.setDate(inicio.getDate() - i * 7);
+      const fin = new Date(inicio);
+      fin.setDate(fin.getDate() + 7);
+      const res = resumirPeriodo(inicio.getTime(), fin.getTime());
+      barras.push({
+        label: fmtCorto(inicio),
+        monto: res.monto,
+        cant: res.cant,
+        esActual: i === 0
+      });
+    }
+  }
+
+  const actual = barras[barras.length - 1];
+  const anterior = barras[barras.length - 2];
+
+  elMonto.textContent = formatearPlata(actual.monto);
+  elCant.textContent = `${actual.cant} ${actual.cant === 1 ? 'alquiler pago' : 'alquileres pagos'}`;
+
+  elVar.classList.remove('var-sube', 'var-baja');
+  if (anterior.monto === 0 && actual.monto === 0) {
+    elVar.textContent = '0%';
+    elVarSub.textContent = 'Sin movimiento';
+  } else if (anterior.monto === 0 && actual.monto > 0) {
+    elVar.textContent = '+100%';
+    elVar.classList.add('var-sube');
+    elVarSub.textContent = 'vs. período anterior ($0)';
+  } else {
+    const pct = Math.round(((actual.monto - anterior.monto) / anterior.monto) * 100);
+    elVar.textContent = `${pct > 0 ? '+' : ''}${pct}%`;
+    if (pct > 0) elVar.classList.add('var-sube');
+    if (pct < 0) elVar.classList.add('var-baja');
+    elVarSub.textContent = `vs. ${formatearPlata(anterior.monto)} ant.`;
+  }
+
+  const maxMonto = Math.max(...barras.map(b => b.monto), 1);
+  cont.innerHTML = barras.map(b => {
+    const altura = b.monto > 0 ? Math.max(8, Math.round((b.monto / maxMonto) * 100)) : 3;
+    const valCorto = b.monto >= 1000 ? `$${Math.round(b.monto / 1000)}k` : (b.monto > 0 ? `$${b.monto}` : '');
+    return `
+      <div class="chart-col ${b.esActual ? 'es-actual' : ''}" title="${b.label}: ${formatearPlata(b.monto)} (${b.cant})">
+        <span class="chart-val">${valCorto}</span>
+        <div class="chart-bar-track">
+          <div class="chart-bar" style="height:${altura}%"></div>
+        </div>
+        <span class="chart-lbl">${b.label}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+document.getElementById('chart-modo-mes')?.addEventListener('click', () => {
+  chartModo = 'mes';
+  chartOffset = 0;
+  document.getElementById('chart-modo-mes')?.classList.add('active');
+  document.getElementById('chart-modo-semana')?.classList.remove('active');
+  reproducirSonidoClick('normal');
+  renderGraficoEvolucion();
+});
+
+document.getElementById('chart-modo-semana')?.addEventListener('click', () => {
+  chartModo = 'semana';
+  chartOffset = 0;
+  document.getElementById('chart-modo-semana')?.classList.add('active');
+  document.getElementById('chart-modo-mes')?.classList.remove('active');
+  reproducirSonidoClick('normal');
+  renderGraficoEvolucion();
+});
+
+document.getElementById('chart-prev')?.addEventListener('click', () => {
+  chartOffset -= 1;
+  renderGraficoEvolucion();
+});
+
+document.getElementById('chart-next')?.addEventListener('click', () => {
+  chartOffset += 1;
+  renderGraficoEvolucion();
+});
+
+document.getElementById('chart-hoy')?.addEventListener('click', () => {
+  chartOffset = 0;
+  renderGraficoEvolucion();
+});
 
 function marcarIngreso(id) {
   reproducirSonidoClick('normal');
